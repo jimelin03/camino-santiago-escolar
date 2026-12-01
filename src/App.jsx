@@ -18,6 +18,8 @@ import Header from './components/Header';
 import StageShowcase from './components/StageShowcase';
 import StageProgressMap from './components/StageProgressMap';
 import TopHud from './components/TopHud';
+import TeacherCo2Panel from './components/TeacherCo2Panel';
+import TeacherAuthModal from './components/TeacherAuthModal';
 import ClassroomDojo from './components/ClassroomDojo';
 import MobilityBreakdown from './components/MobilityBreakdown';
 import ActivityTrendChart from './components/ActivityTrendChart';
@@ -50,6 +52,11 @@ export default function App() {
     updateStudent,
     deleteStudent,
   } = useCaminoStore();
+
+  // Teacher Privacy Gate (defaults to locked Student View on every reload!)
+  const [teacherUnlocked, setTeacherUnlocked] = useState(false);
+  const [teacherAuthOpen, setTeacherAuthOpen] = useState(false);
+  const [revealCo2InPublic, setRevealCo2InPublic] = useState(false);
 
   // View, Projector Mode & Slide-Over Drawer State
   const [viewMode, setViewMode] = useState('3d');
@@ -94,7 +101,6 @@ export default function App() {
     root.style.setProperty('--school-primary-soft', activeTheme.soft);
   }, [activeTheme]);
 
-  // Sync projectorMode with Escape / browser fullscreen exit
   useEffect(() => {
     const onFsChange = () => {
       if (!document.fullscreenElement) {
@@ -124,7 +130,7 @@ export default function App() {
           document.exitFullscreen().catch(() => {});
         }
       } catch {
-        // Fallback cleanly to distraction-free CSS projector layout
+        // Fallback to CSS projector layout
       }
       return next;
     });
@@ -138,7 +144,19 @@ export default function App() {
     }, 3600);
   }, []);
 
-  // Main Award Handler (called from StudentAwardModal AND Express Roll-Call!)
+  const handleLockTeacherMode = useCallback(() => {
+    setTeacherUnlocked(false);
+    setRevealCo2InPublic(false);
+    setSettingsOpen(false);
+    setHistoryOpen(false);
+    setDiplomaState({ open: false, studentId: null });
+    setRosterModal({ open: false, classId: null });
+    setProfileStudentId(null);
+    setAwardTarget({ open: false, students: [], classId: null, pickerMode: false });
+    setResetModalOpen(false);
+    showToast('Área Docente bloqueada. Vista Alumnado segura activada.');
+  }, [showToast]);
+
   const handleConfirmAward = useCallback(
     (payload) => {
       const result = addEntry(payload);
@@ -261,18 +279,20 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Confetti overlay */}
       <ConfettiCanvas triggerKey={confettiKey} />
 
-      {/* Top School Header */}
+      {/* Top School Header (Student Safe View vs Unlocked Teacher Toolbar) */}
       <Header
         school={state.school}
         journey={derived.journey}
         entriesCount={state.entries.length}
         soundEnabled={state.soundEnabled}
         projectorMode={projectorMode}
+        teacherUnlocked={teacherUnlocked}
         onToggleSound={toggleSound}
         onToggleProjectorMode={handleToggleProjectorMode}
+        onOpenTeacherLogin={() => setTeacherAuthOpen(true)}
+        onLockTeacherMode={handleLockTeacherMode}
         onOpenQuickRegister={() => {
           playChime('pop', state.soundEnabled);
           setAwardTarget({
@@ -288,7 +308,7 @@ export default function App() {
         onOpenDiploma={() => setDiplomaState({ open: true, studentId: null })}
       />
 
-      {/* Whiteboard-First Main Content (Projector Mode keeps ONLY Hero Stage + Etapas + Giant HUD!) */}
+      {/* Whiteboard-First Main Content */}
       <main
         className={`${
           projectorMode ? 'max-w-[1600px]' : 'max-w-7xl'
@@ -307,7 +327,7 @@ export default function App() {
           themePrimary={activeTheme.primary}
           boostSignal={boostSignal}
           celebrateSignal={celebrateSignal}
-          lastAddedInfo={lastAddedInfo}
+          lastAddedInfo={teacherUnlocked ? lastAddedInfo : null}
           cinematicSignal={cinematicSignal}
           lastStepRange={lastStepRange}
           projectorMode={projectorMode}
@@ -318,17 +338,33 @@ export default function App() {
         {/* 2. VISUAL HORIZONTAL "MAPA DE ETAPAS" WITH ANIMATED WALKING PILGRIM */}
         <StageProgressMap journey={derived.journey} onSelectMilestone={openMilestoneModal} />
 
-        {/* 3. ANIMATED EDUCATIONAL HUD */}
+        {/* 3. HUD: Distance + Math Challenge ("Consumo medio: X gramos") or Teacher CO2 + Next Milestone */}
         <TopHud
           journey={derived.journey}
           eco={derived.eco}
           school={state.school}
+          teacherUnlocked={teacherUnlocked}
+          revealCo2InPublic={revealCo2InPublic}
           onSelectMilestone={openMilestoneModal}
+          onOpenTeacherLogin={() => setTeacherAuthOpen(true)}
         />
 
-        {/* 4 & 5. Full Classroom Controls & Analytics (hidden during clean Projector Mode) */}
-        {!projectorMode && (
+        {/* 4. EXCLUSIVE TEACHER AREA: CO2 Saved + Rule of Three & Conversion Factors + Private Student Profiles */}
+        {!projectorMode && teacherUnlocked && (
           <>
+            <TeacherCo2Panel
+              totalKm={derived.totalKm}
+              co2Factor={state.school.co2Factor}
+              eco={derived.eco}
+              revealCo2InPublic={revealCo2InPublic}
+              onToggleRevealCo2={() => setRevealCo2InPublic((v) => !v)}
+              onChangeGramsPerKm={(grams) => {
+                updateSchool({ co2Factor: Math.round((grams / 1000) * 10000) / 10000 });
+                showToast(`Consumo medio actualizado a ${grams} g de CO₂ / km.`);
+              }}
+              onLockTeacherMode={handleLockTeacherMode}
+            />
+
             <ClassroomDojo
               classes={state.classes}
               students={state.students}
@@ -349,8 +385,12 @@ export default function App() {
               onOpenStudentProfile={(student) => setProfileStudentId(student.id)}
               onOpenManageRoster={(clsId) => setRosterModal({ open: true, classId: clsId })}
             />
+          </>
+        )}
 
-            {/* Cooperative 14-day Evolution Chart & School Streak */}
+        {/* 5. Collective Analytics (14-day school evolution + transport; class details hidden from students!) */}
+        {!projectorMode && (
+          <>
             <ActivityTrendChart
               dailySeries={derived.dailySeries}
               streakDays={derived.streakDays}
@@ -358,7 +398,6 @@ export default function App() {
               activeDaysCount={derived.activeDaysCount}
             />
 
-            {/* Cooperative Mobility & Class Breakdown */}
             <MobilityBreakdown
               totalKm={derived.totalKm}
               byTransport={derived.byTransport}
@@ -366,12 +405,13 @@ export default function App() {
               classes={state.classes}
               classStats={derived.classStats}
               cooperativeOnlyDisplay={state.school.cooperativeOnlyDisplay}
+              teacherUnlocked={teacherUnlocked}
+              onOpenTeacherLogin={() => setTeacherAuthOpen(true)}
             />
           </>
         )}
       </main>
 
-      {/* Footer */}
       {!projectorMode && (
         <footer className="py-5 px-4 text-center text-xs font-bold text-slate-400">
           El Camino de Santiago Escolar · Ruta fija Puerta del Sol (Madrid, Km 0) → Santiago de Compostela (680 km · Vueltas infinitas) · 100 % libre y sin servidores externos
@@ -397,20 +437,31 @@ export default function App() {
         ))}
       </div>
 
-      {/* SLIDE-OVER DRAWERS & MODALS */}
-      {/* 1. First-time Welcome Wizard OR School Settings & Custom Logo SlideDrawer */}
+      {/* TEACHER PASSWORD MODAL (Default PIN: 12345) */}
+      <TeacherAuthModal
+        isOpen={teacherAuthOpen}
+        expectedPin={state.school.teacherPin || '12345'}
+        onClose={() => setTeacherAuthOpen(false)}
+        onUnlock={() => {
+          setTeacherUnlocked(true);
+          playChime('pop', state.soundEnabled);
+          showToast('Área Docente desbloqueada. Recuerda pulsar «Bloquear» al volver a la vista de alumnos.');
+        }}
+      />
+
+      {/* First-time Welcome Wizard OR School Settings (only editable when unlocked or first setup) */}
       <SchoolSetupModal
-        isOpen={!state.onboarded || settingsOpen}
+        isOpen={!state.onboarded || (teacherUnlocked && settingsOpen)}
         isWelcome={!state.onboarded}
         school={state.school}
         onClose={() => setSettingsOpen(false)}
         onSave={(patch) => {
           if (!state.onboarded) {
             completeOnboarding(patch, false);
-            showToast(`Bienvenidos, ${patch.name}. Empezamos en el Km 0.`);
+            showToast(`Bienvenidos, ${patch.name}. Accede al Área Docente para crear tus clases.`);
           } else {
             updateSchool(patch);
-            showToast('Configuración y logo del colegio guardados.');
+            showToast('Configuración del colegio guardada.');
           }
         }}
         onStartDemo={(patch) => {
@@ -422,122 +473,122 @@ export default function App() {
         onRequestNewYearReset={() => setResetModalOpen(true)}
       />
 
-      {/* 2. Manage Classes & Student Roster SlideDrawer */}
-      <ManageRosterModal
-        isOpen={rosterModal.open}
-        initialClassId={rosterModal.classId}
-        classes={state.classes}
-        students={state.students}
-        onClose={() => setRosterModal({ open: false, classId: null })}
-        onAddStudent={(name, classId, avatarId) => {
-          addStudent(name, classId, avatarId);
-          playChime('pop', state.soundEnabled);
-          showToast(`Perfil de ${name} añadido.`);
-        }}
-        onAddStudentsBulk={(rawNames, classId) => {
-          const count = addStudentsBulk(rawNames, classId);
-          if (count > 0) {
-            playChime('milestone', state.soundEnabled);
-            showToast(`${count} perfiles creados con sus avatares.`);
-          }
-          return count;
-        }}
-        onAddClass={(name, color, icon) => {
-          const created = addClass(name, color, icon);
-          if (created) showToast(`Clase «${name}» creada.`);
-          return created;
-        }}
-        onUpdateClass={(id, patch) => {
-          updateClass(id, patch);
-          showToast('Clase actualizada.');
-        }}
-        onDeleteClass={(id) => {
-          deleteClass(id);
-          showToast('Clase eliminada.');
-        }}
-        onDeleteStudent={(id) => {
-          deleteStudent(id);
-          showToast('Perfil eliminado de la clase.');
-        }}
-        onOpenStudentProfile={(student) => setProfileStudentId(student.id)}
-      />
+      {/* TEACHER-ONLY DRAWERS & MODALS */}
+      {teacherUnlocked && (
+        <>
+          <ManageRosterModal
+            isOpen={rosterModal.open}
+            initialClassId={rosterModal.classId}
+            classes={state.classes}
+            students={state.students}
+            onClose={() => setRosterModal({ open: false, classId: null })}
+            onAddStudent={(name, classId, avatarId) => {
+              addStudent(name, classId, avatarId);
+              playChime('pop', state.soundEnabled);
+              showToast(`Perfil de ${name} añadido.`);
+            }}
+            onAddStudentsBulk={(rawNames, classId) => {
+              const count = addStudentsBulk(rawNames, classId);
+              if (count > 0) {
+                playChime('milestone', state.soundEnabled);
+                showToast(`${count} perfiles creados con sus avatares.`);
+              }
+              return count;
+            }}
+            onAddClass={(name, color, icon) => {
+              const created = addClass(name, color, icon);
+              if (created) showToast(`Clase «${name}» creada.`);
+              return created;
+            }}
+            onUpdateClass={(id, patch) => {
+              updateClass(id, patch);
+              showToast('Clase actualizada.');
+            }}
+            onDeleteClass={(id) => {
+              deleteClass(id);
+              showToast('Clase eliminada.');
+            }}
+            onDeleteStudent={(id) => {
+              deleteStudent(id);
+              showToast('Perfil eliminado de la clase.');
+            }}
+            onOpenStudentProfile={(student) => setProfileStudentId(student.id)}
+          />
 
-      {/* 3. Diario del Peregrino & JSON/CSV Backups SlideDrawer */}
-      <HistoryDrawer
-        isOpen={historyOpen}
-        onClose={() => setHistoryOpen(false)}
-        entries={state.entries}
-        students={state.students}
-        classes={state.classes}
-        co2Factor={state.school.co2Factor}
-        onDeleteEntry={(id) => {
-          deleteEntry(id);
-          showToast('Registro eliminado y progreso recalculado.');
-        }}
-        onExportCsv={handleExportCsv}
-        onExportJson={handleExportJson}
-        onImportJson={handleImportJson}
-        onRequestReset={() => setResetModalOpen(true)}
-      />
+          <HistoryDrawer
+            isOpen={historyOpen}
+            onClose={() => setHistoryOpen(false)}
+            entries={state.entries}
+            students={state.students}
+            classes={state.classes}
+            co2Factor={state.school.co2Factor}
+            onDeleteEntry={(id) => {
+              deleteEntry(id);
+              showToast('Registro eliminado y progreso recalculado.');
+            }}
+            onExportCsv={handleExportCsv}
+            onExportJson={handleExportJson}
+            onImportJson={handleImportJson}
+            onRequestReset={() => setResetModalOpen(true)}
+          />
 
-      {/* 4. Award Kilometers Modal */}
-      <StudentAwardModal
-        isOpen={awardTarget.open}
-        students={awardTarget.students}
-        allStudents={state.students}
-        classes={state.classes}
-        defaultClassId={awardTarget.classId}
-        pickerMode={awardTarget.pickerMode}
-        co2Factor={state.school.co2Factor}
-        onClose={() =>
-          setAwardTarget({ open: false, students: [], classId: null, pickerMode: false })
-        }
-        onConfirm={handleConfirmAward}
-      />
+          <StudentAwardModal
+            isOpen={awardTarget.open}
+            students={awardTarget.students}
+            allStudents={state.students}
+            classes={state.classes}
+            defaultClassId={awardTarget.classId}
+            pickerMode={awardTarget.pickerMode}
+            co2Factor={state.school.co2Factor}
+            onClose={() =>
+              setAwardTarget({ open: false, students: [], classId: null, pickerMode: false })
+            }
+            onConfirm={handleConfirmAward}
+          />
 
-      {/* 5. Individual "Credencial del Peregrino" Modal */}
-      <StudentProfileModal
-        student={profileStudent}
-        stats={profileStudent ? derived.studentStats[profileStudent.id] : null}
-        classes={state.classes}
-        co2Factor={state.school.co2Factor}
-        onClose={() => setProfileStudentId(null)}
-        onAward={(st) =>
-          setAwardTarget({ open: true, students: [st], classId: st.classId, pickerMode: false })
-        }
-        onOpenDiploma={(st) => setDiplomaState({ open: true, studentId: st.id })}
-        onUpdateStudent={(id, patch) => {
-          updateStudent(id, patch);
-          showToast('Credencial actualizada.');
-        }}
-        onDeleteStudent={(id) => {
-          deleteStudent(id);
-          showToast('Perfil eliminado de la clase.');
-        }}
-      />
+          <StudentProfileModal
+            student={profileStudent}
+            stats={profileStudent ? derived.studentStats[profileStudent.id] : null}
+            classes={state.classes}
+            co2Factor={state.school.co2Factor}
+            onClose={() => setProfileStudentId(null)}
+            onAward={(st) =>
+              setAwardTarget({ open: true, students: [st], classId: st.classId, pickerMode: false })
+            }
+            onOpenDiploma={(st) => setDiplomaState({ open: true, studentId: st.id })}
+            onUpdateStudent={(id, patch) => {
+              updateStudent(id, patch);
+              showToast('Credencial actualizada.');
+            }}
+            onDeleteStudent={(id) => {
+              deleteStudent(id);
+              showToast('Perfil eliminado de la clase.');
+            }}
+          />
 
-      {/* 6. Educational Milestone Modal */}
+          <CompostelaModal
+            isOpen={diplomaState.open}
+            school={state.school}
+            classes={state.classes}
+            students={state.students}
+            studentStats={derived.studentStats}
+            initialStudentId={diplomaState.studentId}
+            onClose={() => setDiplomaState({ open: false, studentId: null })}
+          />
+        </>
+      )}
+
+      {/* Educational Milestone Modal (safe & educational for students too; diploma button only shown if teacherUnlocked!) */}
       <MilestoneModal
         milestone={activeMilestone.milestone}
         isNewUnlock={activeMilestone.isNew}
         completedLapCount={activeMilestone.completedLapCount}
         onClose={() => setActiveMilestone({ milestone: null, isNew: false, completedLapCount: 0 })}
-        onOpenDiploma={() => setDiplomaState({ open: true, studentId: null })}
+        onOpenDiploma={teacherUnlocked ? () => setDiplomaState({ open: true, studentId: null }) : null}
       />
 
-      {/* 7. Official Downloadable Diploma de Reconocimiento Modal */}
-      <CompostelaModal
-        isOpen={diplomaState.open}
-        school={state.school}
-        classes={state.classes}
-        students={state.students}
-        studentStats={derived.studentStats}
-        initialStudentId={diplomaState.studentId}
-        onClose={() => setDiplomaState({ open: false, studentId: null })}
-      />
-
-      {/* 8. Dual Reset Modal: "Reiniciar solo km" OR "Nuevo curso / Otro centro desde cero" */}
-      {resetModalOpen && (
+      {/* Dual Reset Modal (teacher only) */}
+      {teacherUnlocked && resetModalOpen && (
         <div className="fixed inset-0 z-[1000] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-stone-200 space-y-5 my-auto">
             <div className="flex items-start gap-3">
@@ -564,7 +615,6 @@ export default function App() {
             </button>
 
             <div className="space-y-3">
-              {/* Option A: Reset KM only */}
               <div className="p-4 rounded-2xl border-2 border-stone-200 bg-[#FAF7F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <p className="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
@@ -588,7 +638,6 @@ export default function App() {
                 </button>
               </div>
 
-              {/* Option B: Full Factory Reset for New School Year / Other School */}
               <div className="p-4 rounded-2xl border-2 border-red-200 bg-red-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <p className="font-extrabold text-sm text-red-900 flex items-center gap-1.5">
@@ -603,6 +652,7 @@ export default function App() {
                   type="button"
                   onClick={() => {
                     resetEverythingFresh();
+                    setTeacherUnlocked(false);
                     setResetModalOpen(false);
                     showToast('Aplicación reiniciada por completo para un nuevo curso o centro.');
                   }}

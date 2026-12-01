@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, School, RotateCcw } from 'lucide-react';
+import { Sparkles, School, RotateCcw, Lock } from 'lucide-react';
 import { SCHOOL_THEMES } from '../data/avatars';
 import SchoolLogoUploader from './SchoolLogoUploader';
 import SlideDrawer from './SlideDrawer';
@@ -17,7 +17,10 @@ export default function SchoolSetupModal({
   const [city, setCity] = useState(school.city || '');
   const [logoDataUrl, setLogoDataUrl] = useState(school.logoDataUrl || null);
   const [themeId, setThemeId] = useState(school.themeId || 'forest');
-  const [co2Factor, setCo2Factor] = useState(String(school.co2Factor ?? 0.12));
+  const [co2GramsPerKm, setCo2GramsPerKm] = useState(
+    String(Math.round((Number(school.co2Factor) || 0.12) * 1000))
+  );
+  const [teacherPin, setTeacherPin] = useState(school.teacherPin || '12345');
   const [targetDate, setTargetDate] = useState(school.targetDate || '');
   const [cooperativeOnlyDisplay, setCooperativeOnlyDisplay] = useState(
     Boolean(school.cooperativeOnlyDisplay)
@@ -29,7 +32,8 @@ export default function SchoolSetupModal({
       setCity(school.city || '');
       setLogoDataUrl(school.logoDataUrl || null);
       setThemeId(school.themeId || 'forest');
-      setCo2Factor(String(school.co2Factor ?? 0.12));
+      setCo2GramsPerKm(String(Math.round((Number(school.co2Factor) || 0.12) * 1000)));
+      setTeacherPin(school.teacherPin || '12345');
       setTargetDate(school.targetDate || '');
       setCooperativeOnlyDisplay(Boolean(school.cooperativeOnlyDisplay));
     }
@@ -37,15 +41,19 @@ export default function SchoolSetupModal({
 
   if (!isOpen) return null;
 
-  const buildPatch = () => ({
-    name: name.trim() || 'Nuestro Centro Escolar',
-    city: city.trim(),
-    logoDataUrl,
-    themeId,
-    co2Factor: Math.max(0.01, parseFloat(String(co2Factor).replace(',', '.')) || 0.12),
-    targetDate,
-    cooperativeOnlyDisplay,
-  });
+  const buildPatch = () => {
+    const grams = Math.max(10, Math.min(500, parseInt(co2GramsPerKm, 10) || 120));
+    return {
+      name: name.trim() || 'Nuestro Centro Escolar',
+      city: city.trim(),
+      logoDataUrl,
+      themeId,
+      co2Factor: Math.round((grams / 1000) * 10000) / 10000,
+      teacherPin: teacherPin.trim() || '12345',
+      targetDate,
+      cooperativeOnlyDisplay,
+    };
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -129,23 +137,28 @@ export default function SchoolSetupModal({
         </div>
       </div>
 
-      {/* CO2 Factor & Target Date */}
+      {/* CO2 Grams/km & Target Date */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className="block text-xs font-extrabold text-slate-600 mb-1">
-            Factor ahorro CO₂ (kg/km)
+            Consumo medio por kilómetro (g CO₂/km)
           </label>
-          <input
-            type="number"
-            step="0.01"
-            min="0.05"
-            max="0.5"
-            value={co2Factor}
-            onChange={(e) => setCo2Factor(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border-2 border-stone-200 bg-white focus:border-emerald-600 focus:outline-none text-sm font-bold"
-          />
+          <div className="relative">
+            <input
+              type="number"
+              step="5"
+              min="10"
+              max="500"
+              value={co2GramsPerKm}
+              onChange={(e) => setCo2GramsPerKm(e.target.value)}
+              className="w-full pl-3.5 pr-14 py-2.5 rounded-xl border-2 border-stone-200 bg-white focus:border-emerald-600 focus:outline-none text-sm font-bold"
+            />
+            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-400">
+              g/km
+            </span>
+          </div>
           <p className="text-[11px] font-semibold text-slate-400 mt-1">
-            Estándar recomendado: 0,12 kg CO₂/km evitado en coche.
+            Recomendado: 120 g/km (visible para que los alumnos hagan reglas de tres).
           </p>
         </div>
         <div>
@@ -161,6 +174,27 @@ export default function SchoolSetupModal({
         </div>
       </div>
 
+      {/* Teacher Area Password (only editable inside Settings, never revealed on student welcome!) */}
+      {!isWelcome && (
+        <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
+          <label className="block text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+            <Lock className="w-3.5 h-3.5 text-amber-600" />
+            <span>Contraseña del Área Docente</span>
+          </label>
+          <input
+            type="text"
+            value={teacherPin}
+            onChange={(e) => setTeacherPin(e.target.value)}
+            placeholder="12345"
+            maxLength={24}
+            className="w-full px-3.5 py-2 rounded-xl border-2 border-stone-200 bg-[#FAF7F0] focus:bg-white focus:border-emerald-600 focus:outline-none text-sm font-extrabold tracking-wider"
+          />
+          <p className="text-[11px] font-semibold text-slate-500">
+            Protege los datos individuales del alumnado, el solucionario de CO₂ salvado, las clases y los diplomas (por defecto: 12345).
+          </p>
+        </div>
+      )}
+
       {/* Cooperative Non-Competitive Display Toggle */}
       <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-white border border-stone-200 cursor-pointer">
         <input
@@ -174,7 +208,7 @@ export default function SchoolSetupModal({
             Modo ultracooperativo (mostrar estrellas en vez de km individuales en las tarjetas)
           </div>
           <div className="text-[11px] font-semibold text-slate-500">
-            Evita cualquier comparación numérica entre alumnos al proyectar en la pizarra digital.
+            Evita cualquier comparación numérica incluso cuando proyectes el Área Docente en clase.
           </div>
         </div>
       </label>
@@ -271,7 +305,7 @@ export default function SchoolSetupModal({
     <SlideDrawer
       isOpen={isOpen}
       title="Configuración del colegio"
-      subtitle="Escudo oficial, tema, CO₂ y nuevo curso"
+      subtitle="Escudo, g CO₂/km, contraseña docente y nuevo curso"
       icon={<School className="w-6 h-6" />}
       onClose={onClose}
     >
