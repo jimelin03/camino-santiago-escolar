@@ -1,8 +1,9 @@
 import React from 'react';
-import { Footprints, Leaf, Flag, Repeat, Calendar } from 'lucide-react';
+import { Footprints, Leaf, Flag, Repeat, Calendar, Award, ArrowRight } from 'lucide-react';
 import { TOTAL_KM } from '../data/milestones';
 import { formatNum } from '../utils/format';
 import AnimatedNumber from './AnimatedNumber';
+import { EcoSvg, MilestoneSvgIcon } from './CaminoIcons';
 
 export default function TopHud({ journey, eco, school, onSelectMilestone }) {
   const daysLeft = school.targetDate
@@ -50,15 +51,22 @@ export default function TopHud({ journey, eco, school, onSelectMilestone }) {
           <span className="text-slate-500">
             En esta vuelta: <strong className="text-slate-800">{formatNum(journey.lapKm, 1)} / {TOTAL_KM} km</strong>
           </span>
-          <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800">
-            {journey.completedLaps > 0
-              ? `🏆 ${journey.completedLaps} ${journey.completedLaps === 1 ? 'vuelta' : 'vueltas'}`
-              : `${formatNum(journey.progressPct, 0)}%`}
+          <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 inline-flex items-center gap-1">
+            {journey.completedLaps > 0 ? (
+              <>
+                <Award className="w-3.5 h-3.5 text-amber-600" />
+                <span>
+                  {journey.completedLaps} {journey.completedLaps === 1 ? 'vuelta' : 'vueltas'}
+                </span>
+              </>
+            ) : (
+              <span>{formatNum(journey.progressPct, 0)}%</span>
+            )}
           </span>
         </div>
       </div>
 
-      {/* 2. CO2 Saved + Animated Kid-Friendly Equivalencies (5 cols) */}
+      {/* 2. CO2 Saved + Animated Kid-Friendly Vector Equivalencies (5 cols) */}
       <div className="lg:col-span-5 bg-white/95 rounded-3xl p-5 shadow-sm border border-stone-200/80 flex flex-col justify-between">
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -79,10 +87,9 @@ export default function TopHud({ journey, eco, school, onSelectMilestone }) {
           </div>
         </div>
 
-        {/* Kid-friendly eco comparisons with animated counters */}
         <div className="mt-3.5 grid grid-cols-3 gap-2.5">
-          <div className="rounded-2xl bg-emerald-50/90 border border-emerald-100 p-2.5 text-center">
-            <div className="text-xl leading-none">🌳</div>
+          <div className="rounded-2xl bg-emerald-50/90 border border-emerald-100 p-2.5 text-center flex flex-col items-center">
+            <EcoSvg type="tree" size={26} />
             <div className="font-display font-bold text-base text-emerald-950 mt-1">
               <AnimatedNumber value={eco.trees} decimals={1} />
             </div>
@@ -90,8 +97,8 @@ export default function TopHud({ journey, eco, school, onSelectMilestone }) {
               árboles / año
             </div>
           </div>
-          <div className="rounded-2xl bg-amber-50/90 border border-amber-100 p-2.5 text-center">
-            <div className="text-xl leading-none">🚗</div>
+          <div className="rounded-2xl bg-amber-50/90 border border-amber-100 p-2.5 text-center flex flex-col items-center">
+            <EcoSvg type="car" size={26} />
             <div className="font-display font-bold text-base text-amber-950 mt-1">
               <AnimatedNumber value={eco.carTrips} decimals={0} />
             </div>
@@ -99,8 +106,8 @@ export default function TopHud({ journey, eco, school, onSelectMilestone }) {
               viajes evitados
             </div>
           </div>
-          <div className="rounded-2xl bg-sky-50/90 border border-sky-100 p-2.5 text-center">
-            <div className="text-xl leading-none">🎈</div>
+          <div className="rounded-2xl bg-sky-50/90 border border-sky-100 p-2.5 text-center flex flex-col items-center">
+            <EcoSvg type="balloon" size={26} />
             <div className="font-display font-bold text-base text-sky-950 mt-1">
               <AnimatedNumber value={eco.giantBalloons} decimals={0} />
             </div>
@@ -127,14 +134,17 @@ export default function TopHud({ journey, eco, school, onSelectMilestone }) {
             <button
               type="button"
               onClick={() => onSelectMilestone(journey.currentMilestone)}
-              className="mt-1 text-left group cursor-pointer"
+              className="mt-1.5 text-left group cursor-pointer"
             >
-              <div className="font-display text-2xl font-bold leading-tight group-hover:text-amber-300 transition flex items-center gap-1.5">
-                <span>{journey.currentMilestone.icon}</span>
+              <div className="font-display text-2xl font-bold leading-tight group-hover:text-amber-300 transition flex items-center gap-2">
+                <span className="w-8 h-8 rounded-xl bg-white/95 flex items-center justify-center shrink-0">
+                  <MilestoneSvgIcon milestoneId={journey.currentMilestone.id} size={22} />
+                </span>
                 <span className="truncate">{journey.currentMilestone.shortName}</span>
               </div>
-              <p className="text-xs text-white/80 font-bold mt-0.5 underline decoration-amber-300/70">
-                Abrir ficha educativa →
+              <p className="text-xs text-white/80 font-bold mt-1 inline-flex items-center gap-1 underline decoration-amber-300/70">
+                <span>Abrir ficha educativa</span>
+                <ArrowRight className="w-3 h-3" />
               </p>
             </button>
           </div>
@@ -145,10 +155,13 @@ export default function TopHud({ journey, eco, school, onSelectMilestone }) {
 
         <div className="mt-3 pt-3 border-t border-white/15 space-y-1.5">
           {journey.nextMilestone && (
-            <div className="flex items-center justify-between text-xs sm:text-sm font-bold">
+            <div className="flex items-center justify-between text-xs sm:text-sm font-bold gap-2">
               <span className="text-white/80">Siguiente:</span>
-              <span className="text-amber-300 font-extrabold">
-                {journey.nextMilestone.icon} {journey.nextMilestone.shortName}
+              <span className="text-amber-300 font-extrabold inline-flex items-center gap-1.5 truncate">
+                <span className="w-5 h-5 rounded-md bg-white/95 inline-flex items-center justify-center shrink-0">
+                  <MilestoneSvgIcon milestoneId={journey.nextMilestone.id} size={14} />
+                </span>
+                <span className="truncate">{journey.nextMilestone.shortName}</span>
               </span>
             </div>
           )}
@@ -161,7 +174,7 @@ export default function TopHud({ journey, eco, school, onSelectMilestone }) {
           {daysLeft !== null && daysLeft >= 0 && (
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-white/75 pt-0.5">
               <Calendar className="w-3.5 h-3.5 text-amber-300" />
-              <span>Objetivo: {daysLeft === 0 ? '¡Hoy!' : `${daysLeft} días`}</span>
+              <span>Objetivo: {daysLeft === 0 ? 'Hoy' : `${daysLeft} días`}</span>
             </div>
           )}
         </div>

@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, Footprints, Users, Search, Check, Sparkles } from 'lucide-react';
+import { X, Footprints, Users, Search, Check, Sparkles, Backpack } from 'lucide-react';
 import AvatarSvg from './AvatarSvg';
 import { TRANSPORTS, SCOPES } from '../data/avatars';
 import { formatNum } from '../utils/format';
+import { TransportSvg, ScopeSvg, ClassBadgeIcon } from './CaminoIcons';
 
 const QUICK_KMS = [0.5, 1, 2, 5];
 
@@ -26,7 +27,7 @@ export default function StudentAwardModal({
   const [kmValue, setKmValue] = useState('1');
   const [transport, setTransport] = useState('andando');
   const [scope, setScope] = useState('cole');
-  const [splitMode, setSplitMode] = useState('each'); // 'each' | 'total'
+  const [splitMode, setSplitMode] = useState('each');
   const [groupClassId, setGroupClassId] = useState(defaultClassId || '');
   const [participantsManual, setParticipantsManual] = useState(1);
   const [note, setNote] = useState('');
@@ -129,7 +130,7 @@ export default function StudentAwardModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-[1000] bg-slate-950/55 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-stone-200 overflow-hidden my-auto">
         {/* Top Banner with Selected Avatar(s) */}
         <div
@@ -160,8 +161,8 @@ export default function StudentAwardModal({
                 )}
               </div>
             ) : (
-              <div className="w-11 h-11 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center text-2xl shrink-0">
-                🥾
+              <div className="w-11 h-11 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
+                <Footprints className="w-6 h-6" />
               </div>
             )}
 
@@ -192,7 +193,7 @@ export default function StudentAwardModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto custom-scroll">
-          {/* Interactive Fast Classroom Picker (ideal for 25-student classrooms) */}
+          {/* Interactive Fast Classroom Picker */}
           {rosterPool.length > 0 && (
             <div className="rounded-2xl bg-[#FAF7F0] border border-stone-200 p-3.5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -229,13 +230,14 @@ export default function StudentAwardModal({
                       setGroupMode((g) => !g);
                       if (!groupMode) setShowPicker(false);
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer inline-flex items-center gap-1 ${
                       isGroupAnonymous
                         ? 'bg-amber-400 text-slate-950'
                         : 'bg-white border border-stone-200 text-slate-700 hover:bg-stone-100'
                     }`}
                   >
-                    🎒 Grupal rápido
+                    <Backpack className="w-3.5 h-3.5" />
+                    <span>Grupal rápido</span>
                   </button>
                 </div>
               </div>
@@ -262,14 +264,17 @@ export default function StudentAwardModal({
                           key={c.id}
                           type="button"
                           onClick={() => setPickerClassId(c.id)}
-                          className={`shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-extrabold transition cursor-pointer ${
+                          className={`shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-extrabold transition cursor-pointer inline-flex items-center gap-1 ${
                             pickerClassId === c.id
                               ? 'text-white shadow-xs'
                               : 'bg-white border border-stone-200 text-slate-700 hover:bg-stone-100'
                           }`}
                           style={pickerClassId === c.id ? { backgroundColor: c.color } : undefined}
                         >
-                          {c.icon} {c.name} ({cnt})
+                          <ClassBadgeIcon icon={c.icon} className="w-3 h-3" />
+                          <span>
+                            {c.name} ({cnt})
+                          </span>
                         </button>
                       );
                     })}
@@ -305,7 +310,7 @@ export default function StudentAwardModal({
                     )}
                   </div>
 
-                  {/* Compact Avatar Multi-Select Grid (fits 25 students cleanly!) */}
+                  {/* Compact Avatar Multi-Select Grid */}
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-44 overflow-y-auto custom-scroll pr-1">
                     {pickerFilteredStudents.map((st) => {
                       const checked = selectedIds.includes(st.id);
@@ -337,7 +342,7 @@ export default function StudentAwardModal({
                   {effectiveSelected.length === 0 && (
                     <p className="text-[11px] font-bold text-amber-800 flex items-center gap-1">
                       <Sparkles className="w-3.5 h-3.5" />
-                      <span>Marca uno o varios alumnos arriba, o pulsa «🎒 Grupal rápido».</span>
+                      <span>Marca uno o varios alumnos arriba, o pulsa «Grupal rápido».</span>
                     </p>
                   )}
                 </div>
@@ -360,7 +365,7 @@ export default function StudentAwardModal({
                   <option value="">Todo el colegio</option>
                   {classes.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.icon} {c.name}
+                      {c.name}
                     </option>
                   ))}
                 </select>
@@ -381,7 +386,7 @@ export default function StudentAwardModal({
             </div>
           )}
 
-          {/* Transport Selector */}
+          {/* Transport Selector (Vector SVG icons — zero emojis) */}
           <div>
             <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
               1. Medio de transporte sostenible
@@ -394,13 +399,13 @@ export default function StudentAwardModal({
                     key={t.id}
                     type="button"
                     onClick={() => setTransport(t.id)}
-                    className={`py-2.5 px-2 rounded-2xl border-2 flex flex-col items-center gap-1 font-extrabold text-xs sm:text-sm transition cursor-pointer ${
+                    className={`py-2.5 px-2 rounded-2xl border-2 flex flex-col items-center gap-1.5 font-extrabold text-xs sm:text-sm transition cursor-pointer ${
                       active
                         ? 'border-emerald-600 bg-emerald-50 text-emerald-950 shadow-sm scale-[1.02]'
                         : 'border-stone-200 bg-white text-slate-600 hover:border-stone-300'
                     }`}
                   >
-                    <span className="text-2xl">{t.emoji}</span>
+                    <TransportSvg id={t.id} size={28} />
                     <span>{t.shortLabel}</span>
                   </button>
                 );
@@ -427,7 +432,7 @@ export default function StudentAwardModal({
                         : 'border-stone-200 bg-white text-slate-600 hover:border-stone-300'
                     }`}
                   >
-                    <span className="text-lg">{sc.emoji}</span>
+                    <ScopeSvg id={sc.id} size={18} />
                     <span>{sc.label}</span>
                   </button>
                 );
@@ -550,7 +555,7 @@ export default function StudentAwardModal({
             <span>
               {!canSubmit && !isGroupAnonymous
                 ? 'Selecciona al menos 1 alumno/a'
-                : `¡Sumar +${formatNum(computedTotalKm, 1)} km al Camino!`}
+                : `Sumar +${formatNum(computedTotalKm, 1)} km al Camino`}
             </span>
           </button>
         </form>

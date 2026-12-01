@@ -1,7 +1,8 @@
 import React from 'react';
-import { BarChart3, HeartHandshake } from 'lucide-react';
+import { BarChart3, HeartHandshake, Star } from 'lucide-react';
 import { TRANSPORTS, SCOPES } from '../data/avatars';
 import { formatNum } from '../utils/format';
+import { TransportSvg, ScopeSvg, ClassBadgeIcon, ScallopShellSvg } from './CaminoIcons';
 
 export default function MobilityBreakdown({
   totalKm,
@@ -16,7 +17,7 @@ export default function MobilityBreakdown({
   return (
     <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
       {/* Transport & Scope Breakdown (6 cols) */}
-      <div className="lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-stone-200/80 flex flex-col justify-between gap-5">
+      <div className="lg:col-span-6 bg-white/95 rounded-3xl p-5 sm:p-6 shadow-sm border border-stone-200/80 flex flex-col justify-between gap-5">
         <div>
           <h3 className="font-display text-xl font-bold text-slate-900 flex items-center gap-2 mb-4">
             <BarChart3 className="w-5 h-5" style={{ color: 'var(--school-primary)' }} />
@@ -28,9 +29,10 @@ export default function MobilityBreakdown({
               const pct = Math.min(100, (km / maxBase) * 100);
               return (
                 <div key={t.id}>
-                  <div className="flex justify-between text-sm font-extrabold mb-1">
-                    <span className="text-slate-800">
-                      {t.emoji} {t.label}
+                  <div className="flex justify-between items-center text-sm font-extrabold mb-1">
+                    <span className="text-slate-800 flex items-center gap-2">
+                      <TransportSvg id={t.id} size={20} />
+                      <span>{t.label}</span>
                     </span>
                     <span style={{ color: t.color }}>
                       {formatNum(km, 1)} km ({formatNum(pct, 0)}%)
@@ -62,8 +64,9 @@ export default function MobilityBreakdown({
                     : 'bg-amber-50/70 border-amber-100 text-amber-950'
                 }`}
               >
-                <div className="text-xs font-extrabold opacity-80">
-                  {sc.emoji} {sc.label}
+                <div className="text-xs font-extrabold opacity-85 flex items-center gap-1.5">
+                  <ScopeSvg id={sc.id} size={15} />
+                  <span>{sc.label}</span>
                 </div>
                 <div className="font-display text-2xl font-bold mt-0.5">
                   {formatNum(km, 1)} km
@@ -75,7 +78,7 @@ export default function MobilityBreakdown({
       </div>
 
       {/* Cooperative Class Contribution (6 cols) */}
-      <div className="lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-stone-200/80 flex flex-col justify-between gap-4">
+      <div className="lg:col-span-6 bg-white/95 rounded-3xl p-5 sm:p-6 shadow-sm border border-stone-200/80 flex flex-col justify-between gap-4">
         <div>
           <div className="flex items-center justify-between gap-2 mb-1">
             <h3 className="font-display text-xl font-bold text-slate-900 flex items-center gap-2">
@@ -84,7 +87,7 @@ export default function MobilityBreakdown({
             </h3>
           </div>
           <p className="text-xs font-semibold text-slate-500 mb-4">
-            No es una competición: cada grupo suma su granito de arena para llevar juntos al peregrino hasta Santiago.
+            No es una competición: cada grupo suma su granito de arena para llevar juntos a nuestros peregrinos hasta Santiago.
           </p>
 
           <div className="space-y-3">
@@ -94,14 +97,24 @@ export default function MobilityBreakdown({
               return (
                 <div key={cls.id}>
                   <div className="flex items-center justify-between text-sm font-extrabold mb-1">
-                    <span className="text-slate-800 flex items-center gap-1.5">
-                      <span>{cls.icon}</span>
+                    <span className="text-slate-800 flex items-center gap-2">
+                      <span
+                        className="w-6 h-6 rounded-lg text-white flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: cls.color || '#2E6B4E' }}
+                      >
+                        <ClassBadgeIcon icon={cls.icon} className="w-3.5 h-3.5" />
+                      </span>
                       <span>{cls.name}</span>
                     </span>
-                    <span className="text-slate-700">
-                      {cooperativeOnlyDisplay
-                        ? `${st.trips} aportaciones ⭐`
-                        : `${formatNum(st.km, 1)} km`}
+                    <span className="text-slate-700 inline-flex items-center gap-1">
+                      {cooperativeOnlyDisplay ? (
+                        <>
+                          <span>{st.trips} aportaciones</span>
+                          <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
+                        </>
+                      ) : (
+                        <span>{formatNum(st.km, 1)} km</span>
+                      )}
                     </span>
                   </div>
                   <div className="w-full h-3 bg-stone-100 rounded-full overflow-hidden">
@@ -116,8 +129,9 @@ export default function MobilityBreakdown({
           </div>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-stone-50 border border-stone-200/80 text-xs font-bold text-slate-600 flex items-center justify-between">
-          <span>🐚 Reto infinito del centro: cada 680 km completados sumáis una nueva vuelta.</span>
+        <div className="p-3.5 rounded-2xl bg-[#FAF7F0] border border-stone-200/80 text-xs font-bold text-slate-600 flex items-center gap-2.5">
+          <ScallopShellSvg size={22} className="shrink-0" />
+          <span>Reto infinito del centro: cada 680 km completados sumáis una nueva vuelta desde Madrid.</span>
         </div>
       </div>
     </section>

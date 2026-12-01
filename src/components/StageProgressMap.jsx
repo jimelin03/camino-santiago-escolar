@@ -1,7 +1,8 @@
 import React from 'react';
-import { Repeat, Sparkles } from 'lucide-react';
+import { Repeat, Sparkles, Lock, Target } from 'lucide-react';
 import { MILESTONES, TOTAL_KM } from '../data/milestones';
 import { formatNum } from '../utils/format';
+import { WalkingPilgrimSvg, MilestoneSvgIcon } from './CaminoIcons';
 
 export default function StageProgressMap({ journey, onSelectMilestone }) {
   return (
@@ -10,7 +11,7 @@ export default function StageProgressMap({ journey, onSelectMilestone }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className="px-3 py-1 rounded-full text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
+            className="px-3 py-1 rounded-full text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs"
             style={{ backgroundColor: 'var(--school-primary)' }}
           >
             <Repeat className="w-3.5 h-3.5 text-amber-300" />
@@ -26,7 +27,7 @@ export default function StageProgressMap({ journey, onSelectMilestone }) {
           )}
         </div>
 
-        <div className="text-xs sm:text-sm font-extrabold text-slate-700 flex items-center gap-2">
+        <div className="text-xs sm:text-sm font-extrabold text-slate-700 flex flex-wrap items-center gap-2">
           <span>
             {formatNum(journey.lapKm, 1)} / {TOTAL_KM} km
           </span>
@@ -34,13 +35,13 @@ export default function StageProgressMap({ journey, onSelectMilestone }) {
           <span className="text-emerald-700">
             {journey.nextMilestone
               ? `Faltan ${formatNum(journey.kmToNext, 1)} km para ${journey.nextMilestone.shortName}`
-              : '¡Meta de Santiago!'}
+              : 'Meta de Santiago alcanzada'}
           </span>
         </div>
       </div>
 
-      {/* Horizontal Scrollable Visual Village Trail */}
-      <div className="overflow-x-auto pb-2 pt-3 custom-scroll">
+      {/* Horizontal Scrollable Visual Village Trail with Animated Walking Pilgrim Character */}
+      <div className="overflow-x-auto pb-2 pt-7 custom-scroll">
         <div className="relative min-w-[780px] px-5">
           {/* Background Trail Track */}
           <div className="absolute left-5 right-5 top-[22px] h-3 bg-stone-200/90 rounded-full overflow-hidden">
@@ -53,17 +54,15 @@ export default function StageProgressMap({ journey, onSelectMilestone }) {
             />
           </div>
 
-          {/* Walking Couple Live Indicator Bubble along Track */}
+          {/* Animated Illustrated Walking Pilgrim moving smoothly along the trail! */}
           <div
-            className="absolute top-[-2px] -translate-x-1/2 z-20 transition-all duration-700 pointer-events-none"
+            className="absolute top-[-32px] -translate-x-1/2 z-20 transition-all duration-700 pointer-events-none"
             style={{ left: `calc(20px + (100% - 40px) * ${journey.progressRatio})` }}
           >
-            <div className="w-6 h-6 rounded-full bg-slate-900 border-2 border-amber-400 shadow-lg flex items-center justify-center text-[11px]">
-              🥾
-            </div>
+            <WalkingPilgrimSvg size={44} className="drop-shadow-md" />
           </div>
 
-          {/* 13 Milestone Stamps */}
+          {/* 13 Milestone Illustrated Stamps */}
           <div className="relative flex items-start justify-between">
             {MILESTONES.map((ms) => {
               const reachedThisLap = journey.lapKm >= ms.km || ms.km === 0;
@@ -85,17 +84,23 @@ export default function StageProgressMap({ journey, onSelectMilestone }) {
                   }
                 >
                   <div
-                    className={`w-11 h-11 rounded-2xl border-2 flex items-center justify-center text-lg shadow-sm transition-transform ${
+                    className={`w-11 h-11 rounded-2xl border-2 flex items-center justify-center shadow-xs transition-transform ${
                       reachedThisLap
-                        ? 'bg-amber-400 border-slate-900 scale-105 group-hover:scale-115'
+                        ? 'bg-amber-300/90 border-slate-900 scale-105 group-hover:scale-112'
                         : unlocked
                           ? 'bg-emerald-100 border-emerald-500 group-hover:scale-110'
                           : isNext
                             ? 'bg-white border-amber-400 ring-4 ring-amber-200/70'
-                            : 'bg-stone-100 border-stone-300 grayscale'
+                            : 'bg-stone-100 border-stone-300'
                     }`}
                   >
-                    <span>{unlocked ? ms.icon : isNext ? '🎯' : '🔒'}</span>
+                    {unlocked ? (
+                      <MilestoneSvgIcon milestoneId={ms.id} size={24} />
+                    ) : isNext ? (
+                      <Target className="w-5 h-5 text-amber-600" />
+                    ) : (
+                      <Lock className="w-4 h-4 text-slate-400" />
+                    )}
                   </div>
                   <span
                     className={`mt-1.5 text-[10px] leading-tight font-extrabold line-clamp-2 ${

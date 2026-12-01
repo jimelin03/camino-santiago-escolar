@@ -55,10 +55,10 @@ export function computeEcoMetrics(totalKm, co2Factor = 0.12) {
 
 export function getStudentBadges(studentKm, tripsCount) {
   const badges = [];
-  if (tripsCount >= 1) badges.push({ id: 'first', icon: '🌱', label: 'Primer paso' });
-  if (studentKm >= 5) badges.push({ id: 'walker', icon: '🥾', label: 'Caminante 5 km' });
-  if (studentKm >= 15) badges.push({ id: 'explorer', icon: '🧭', label: 'Explorador 15 km' });
-  if (studentKm >= 30) badges.push({ id: 'hero', icon: '🐚', label: 'Peregrino Eco 30 km' });
-  if (tripsCount >= 10) badges.push({ id: 'streak', icon: '⭐', label: '10 recorridos' });
+  if (tripsCount >= 1) badges.push({ id: 'first', label: 'Primer paso' });
+  if (studentKm >= 5) badges.push({ id: 'walker', label: 'Caminante 5 km' });
+  if (studentKm >= 15) badges.push({ id: 'explorer', label: 'Explorador 15 km' });
+  if (studentKm >= 30) badges.push({ id: 'hero', label: 'Peregrino Eco 30 km' });
+  if (tripsCount >= 10) badges.push({ id: 'streak', label: '10 recorridos' });
   return badges;
 }

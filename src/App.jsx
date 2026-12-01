@@ -1,5 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  XCircle,
+  Download,
+  RotateCcw,
+  Sparkles,
+  School,
+} from 'lucide-react';
 import { useCaminoStore } from './hooks/useCaminoStore';
 import { getThemeById } from './data/avatars';
 import { playChime } from './utils/sound';
@@ -12,6 +20,7 @@ import StageProgressMap from './components/StageProgressMap';
 import TopHud from './components/TopHud';
 import ClassroomDojo from './components/ClassroomDojo';
 import MobilityBreakdown from './components/MobilityBreakdown';
+import ActivityTrendChart from './components/ActivityTrendChart';
 import HistoryDrawer from './components/HistoryDrawer';
 import StudentAwardModal from './components/StudentAwardModal';
 import StudentProfileModal from './components/StudentProfileModal';
@@ -31,6 +40,7 @@ export default function App() {
     addEntry,
     deleteEntry,
     resetProgress,
+    resetEverythingFresh,
     replaceState,
     addClass,
     updateClass,
@@ -41,8 +51,9 @@ export default function App() {
     deleteStudent,
   } = useCaminoStore();
 
-  // View & Slide-Over Drawer State
-  const [viewMode, setViewMode] = useState('3d'); // '3d' | 'map' | 'split'
+  // View, Projector Mode & Slide-Over Drawer State
+  const [viewMode, setViewMode] = useState('3d');
+  const [projectorMode, setProjectorMode] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [diplomaState, setDiplomaState] = useState({ open: false, studentId: null });
@@ -75,7 +86,6 @@ export default function App() {
 
   const activeTheme = getThemeById(state.school.themeId);
 
-  // Sync dynamic CSS variables for multi-school branding
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty('--school-primary', activeTheme.primary);
@@ -83,6 +93,42 @@ export default function App() {
     root.style.setProperty('--school-primary-light', activeTheme.light);
     root.style.setProperty('--school-primary-soft', activeTheme.soft);
   }, [activeTheme]);
+
+  // Sync projectorMode with Escape / browser fullscreen exit
+  useEffect(() => {
+    const onFsChange = () => {
+      if (!document.fullscreenElement) {
+        setProjectorMode(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && projectorMode && !document.fullscreenElement) {
+        setProjectorMode(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [projectorMode]);
+
+  const handleToggleProjectorMode = useCallback(() => {
+    setProjectorMode((prev) => {
+      const next = !prev;
+      try {
+        if (next && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else if (!next && document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      } catch {
+        // Fallback cleanly to distraction-free CSS projector layout
+      }
+      return next;
+    });
+  }, []);
 
   const showToast = useCallback((message, type = 'success') => {
     const id = Date.now() + Math.random();
@@ -92,7 +138,7 @@ export default function App() {
     }, 3600);
   }, []);
 
-  // Main Award Handler (called from StudentAwardModal)
+  // Main Award Handler (called from StudentAwardModal AND Express Roll-Call!)
   const handleConfirmAward = useCallback(
     (payload) => {
       const result = addEntry(payload);
@@ -107,17 +153,14 @@ export default function App() {
             ? `${payload.studentIds.length} alumnos`
             : 'En equipo';
 
-      // Pop avatars on the ClassDojo grid
       if (payload.studentIds.length > 0) {
         setRecentlyPoppedIds(payload.studentIds);
         setTimeout(() => setRecentlyPoppedIds([]), 700);
       }
 
-      // Boost 3D Pilgrim Couple & show floating badge
       setLastAddedInfo({ km: entry.km, co2, who: whoLabel });
       setBoostSignal((n) => n + 1);
 
-      // Update Map animated range (wrap cleanly if lap rolled over)
       setLastStepRange({
         fromLapKm: completedNewLap ? 0 : prevLapKm,
         toLapKm: nextLapKm,
@@ -126,7 +169,6 @@ export default function App() {
         setCinematicSignal((n) => n + 1);
       }
 
-      // Celebrations: Lap Completed (Santiago!) > New Milestone > Normal Step
       if (completedNewLap) {
         playChime('victory', state.soundEnabled);
         setConfettiKey((k) => k + 1);
@@ -140,7 +182,7 @@ export default function App() {
           });
         }
         showToast(
-          `🏆 ¡Vuelta ${completedLapsCount} completada en Santiago! Empezamos la Vuelta ${completedLapsCount + 1} desde Madrid.`
+          `Vuelta ${completedLapsCount} completada en Santiago. Empezamos la Vuelta ${completedLapsCount + 1} desde Madrid.`
         );
       } else if (newlyUnlockedMilestones.length > 0) {
         playChime('milestone', state.soundEnabled);
@@ -152,10 +194,10 @@ export default function App() {
           isNew: true,
           completedLapCount: derived.journey.completedLaps,
         });
-        showToast(`✨ ¡Hito desbloqueado: ${latest.shortName}! (+${formatNum(entry.km, 1)} km)`);
+        showToast(`Hito desbloqueado: ${latest.shortName} (+${formatNum(entry.km, 1)} km)`);
       } else {
         playChime('step', state.soundEnabled);
-        showToast(`¡+${formatNum(entry.km, 1)} km sumados al Camino por ${whoLabel}!`);
+        showToast(`+${formatNum(entry.km, 1)} km sumados al Camino por ${whoLabel}`);
       }
     },
     [
@@ -187,7 +229,7 @@ export default function App() {
 
   const handleExportJson = useCallback(() => {
     exportBackupJson(state);
-    showToast('Copia de seguridad JSON descargada (incluye escudo, clases y perfiles).');
+    showToast('Copia de seguridad JSON descargada (escudo, clases y perfiles incluidos).');
   }, [state, showToast]);
 
   const handleImportJson = useCallback(
@@ -222,13 +264,15 @@ export default function App() {
       {/* Confetti overlay */}
       <ConfettiCanvas triggerKey={confettiKey} />
 
-      {/* Top School Header with Custom Logo, Prominent "+ Registrar pasos" CTA & Drawer Triggers */}
+      {/* Top School Header */}
       <Header
         school={state.school}
         journey={derived.journey}
         entriesCount={state.entries.length}
         soundEnabled={state.soundEnabled}
+        projectorMode={projectorMode}
         onToggleSound={toggleSound}
+        onToggleProjectorMode={handleToggleProjectorMode}
         onOpenQuickRegister={() => {
           playChime('pop', state.soundEnabled);
           setAwardTarget({
@@ -244,8 +288,12 @@ export default function App() {
         onOpenDiploma={() => setDiplomaState({ open: true, studentId: null })}
       />
 
-      {/* Whiteboard-First Main Content */}
-      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex-1 space-y-5">
+      {/* Whiteboard-First Main Content (Projector Mode keeps ONLY Hero Stage + Etapas + Giant HUD!) */}
+      <main
+        className={`${
+          projectorMode ? 'max-w-[1600px]' : 'max-w-7xl'
+        } w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 flex-1 space-y-5`}
+      >
         {/* 1. HERO PROTAGONIST STAGE: 3D Cartoon Pilgrim Couple & Interactive Map */}
         <StageShowcase
           viewMode={viewMode}
@@ -262,14 +310,15 @@ export default function App() {
           lastAddedInfo={lastAddedInfo}
           cinematicSignal={cinematicSignal}
           lastStepRange={lastStepRange}
+          projectorMode={projectorMode}
           onTriggerMapTour={handleTriggerMapTour}
           onSelectMilestone={openMilestoneModal}
         />
 
-        {/* 2. VISUAL HORIZONTAL "MAPA DE ETAPAS" (0 -> 680 km) */}
+        {/* 2. VISUAL HORIZONTAL "MAPA DE ETAPAS" WITH ANIMATED WALKING PILGRIM */}
         <StageProgressMap journey={derived.journey} onSelectMilestone={openMilestoneModal} />
 
-        {/* 3. ANIMATED EDUCATIONAL HUD (Distance + Laps, CO2 + Kid Equivalencies, Current Stage) */}
+        {/* 3. ANIMATED EDUCATIONAL HUD */}
         <TopHud
           journey={derived.journey}
           eco={derived.eco}
@@ -277,45 +326,60 @@ export default function App() {
           onSelectMilestone={openMilestoneModal}
         />
 
-        {/* 4. CLASSROOMS & STUDENT PROFILES BOARD */}
-        <ClassroomDojo
-          classes={state.classes}
-          students={state.students}
-          studentStats={derived.studentStats}
-          classStats={derived.classStats}
-          cooperativeOnlyDisplay={state.school.cooperativeOnlyDisplay}
-          recentlyPoppedIds={recentlyPoppedIds}
-          onOpenAwardForStudents={(selectedStudents, clsId) => {
-            playChime('pop', state.soundEnabled);
-            setAwardTarget({
-              open: true,
-              students: selectedStudents,
-              classId: clsId,
-              pickerMode: false,
-            });
-          }}
-          onOpenStudentProfile={(student) => setProfileStudentId(student.id)}
-          onOpenManageRoster={(clsId) => setRosterModal({ open: true, classId: clsId })}
-        />
+        {/* 4 & 5. Full Classroom Controls & Analytics (hidden during clean Projector Mode) */}
+        {!projectorMode && (
+          <>
+            <ClassroomDojo
+              classes={state.classes}
+              students={state.students}
+              studentStats={derived.studentStats}
+              classStats={derived.classStats}
+              cooperativeOnlyDisplay={state.school.cooperativeOnlyDisplay}
+              recentlyPoppedIds={recentlyPoppedIds}
+              onOpenAwardForStudents={(selectedStudents, clsId) => {
+                playChime('pop', state.soundEnabled);
+                setAwardTarget({
+                  open: true,
+                  students: selectedStudents,
+                  classId: clsId,
+                  pickerMode: false,
+                });
+              }}
+              onQuickRollCallSubmit={handleConfirmAward}
+              onOpenStudentProfile={(student) => setProfileStudentId(student.id)}
+              onOpenManageRoster={(clsId) => setRosterModal({ open: true, classId: clsId })}
+            />
 
-        {/* 5. COOPERATIVE MOBILITY & CLASS BREAKDOWN */}
-        <MobilityBreakdown
-          totalKm={derived.totalKm}
-          byTransport={derived.byTransport}
-          byScope={derived.byScope}
-          classes={state.classes}
-          classStats={derived.classStats}
-          cooperativeOnlyDisplay={state.school.cooperativeOnlyDisplay}
-        />
+            {/* Cooperative 14-day Evolution Chart & School Streak */}
+            <ActivityTrendChart
+              dailySeries={derived.dailySeries}
+              streakDays={derived.streakDays}
+              last14DaysKm={derived.last14DaysKm}
+              activeDaysCount={derived.activeDaysCount}
+            />
+
+            {/* Cooperative Mobility & Class Breakdown */}
+            <MobilityBreakdown
+              totalKm={derived.totalKm}
+              byTransport={derived.byTransport}
+              byScope={derived.byScope}
+              classes={state.classes}
+              classStats={derived.classStats}
+              cooperativeOnlyDisplay={state.school.cooperativeOnlyDisplay}
+            />
+          </>
+        )}
       </main>
 
       {/* Footer */}
-      <footer className="py-5 px-4 text-center text-xs font-bold text-slate-400">
-        El Camino de Santiago Escolar · Ruta fija Puerta del Sol (Madrid, Km 0) → Santiago de Compostela (680 km · Vueltas infinitas) · 100 % libre y sin servidores externos
-      </footer>
+      {!projectorMode && (
+        <footer className="py-5 px-4 text-center text-xs font-bold text-slate-400">
+          El Camino de Santiago Escolar · Ruta fija Puerta del Sol (Madrid, Km 0) → Santiago de Compostela (680 km · Vueltas infinitas) · 100 % libre y sin servidores externos
+        </footer>
+      )}
 
       {/* Toast Stack */}
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm">
+      <div className="fixed bottom-5 right-5 z-[1100] flex flex-col gap-2 pointer-events-none max-w-sm">
         {toasts.map((t) => (
           <div
             key={t.id}
@@ -343,7 +407,7 @@ export default function App() {
         onSave={(patch) => {
           if (!state.onboarded) {
             completeOnboarding(patch, false);
-            showToast(`¡Bienvenidos, ${patch.name}! Empezamos en el Km 0.`);
+            showToast(`Bienvenidos, ${patch.name}. Empezamos en el Km 0.`);
           } else {
             updateSchool(patch);
             showToast('Configuración y logo del colegio guardados.');
@@ -353,8 +417,9 @@ export default function App() {
           completeOnboarding(patch, true);
           setConfettiKey((k) => k + 1);
           playChime('milestone', state.soundEnabled);
-          showToast('¡Datos de ejemplo cargados! Ya habéis llegado a Cercedilla.');
+          showToast('Datos de ejemplo cargados. Ya habéis llegado a Cercedilla.');
         }}
+        onRequestNewYearReset={() => setResetModalOpen(true)}
       />
 
       {/* 2. Manage Classes & Student Roster SlideDrawer */}
@@ -373,7 +438,7 @@ export default function App() {
           const count = addStudentsBulk(rawNames, classId);
           if (count > 0) {
             playChime('milestone', state.soundEnabled);
-            showToast(`¡${count} perfiles creados con sus avatares!`);
+            showToast(`${count} perfiles creados con sus avatares.`);
           }
           return count;
         }}
@@ -415,7 +480,7 @@ export default function App() {
         onRequestReset={() => setResetModalOpen(true)}
       />
 
-      {/* 4. Award Kilometers Modal (supports 1 student, N multi-select, picker mode, or group) */}
+      {/* 4. Award Kilometers Modal */}
       <StudentAwardModal
         isOpen={awardTarget.open}
         students={awardTarget.students}
@@ -466,39 +531,96 @@ export default function App() {
         school={state.school}
         classes={state.classes}
         students={state.students}
+        studentStats={derived.studentStats}
         initialStudentId={diplomaState.studentId}
         onClose={() => setDiplomaState({ open: false, studentId: null })}
       />
 
-      {/* 8. Safe Reset Confirmation Modal */}
+      {/* 8. Dual Reset Modal: "Reiniciar solo km" OR "Nuevo curso / Otro centro desde cero" */}
       {resetModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
-            <div className="w-14 h-14 mx-auto rounded-full bg-red-100 text-red-600 flex items-center justify-center">
-              <AlertTriangle className="w-7 h-7" />
+        <div className="fixed inset-0 z-[1000] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-stone-200 space-y-5 my-auto">
+            <div className="flex items-start gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="font-display text-2xl font-bold text-slate-900">
+                  Empezar de cero / Nuevo curso
+                </h3>
+                <p className="text-xs sm:text-sm font-semibold text-slate-500 mt-0.5">
+                  Te recomendamos descargar una copia JSON antes para conservar el recuerdo de este curso.
+                </p>
+              </div>
             </div>
-            <h3 className="font-display text-2xl font-bold text-slate-900">¿Reiniciar los kilómetros?</h3>
-            <p className="text-sm font-semibold text-slate-600">
-              Se pondrán a cero los kilómetros y las vueltas, pero <strong>se conservarán el colegio, su escudo, las clases y todos los perfiles de alumnos</strong>. Puedes descargar una copia JSON antes.
-            </p>
-            <div className="flex justify-center gap-2 pt-2">
+
+            <button
+              type="button"
+              onClick={handleExportJson}
+              className="w-full py-2.5 px-4 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              <Download className="w-4 h-4 text-sky-600" />
+              <span>Descargar copia de seguridad JSON antes de borrar</span>
+            </button>
+
+            <div className="space-y-3">
+              {/* Option A: Reset KM only */}
+              <div className="p-4 rounded-2xl border-2 border-stone-200 bg-[#FAF7F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <p className="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
+                    <RotateCcw className="w-4 h-4 text-amber-600" />
+                    <span>1. Reiniciar solo los kilómetros y vueltas</span>
+                  </p>
+                  <p className="text-xs font-semibold text-slate-500 mt-0.5">
+                    Vuelve al Km 0 en Madrid conservando tu colegio, escudo, clases y alumnos actuales.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetProgress();
+                    setResetModalOpen(false);
+                    showToast('Kilómetros reiniciados al Km 0. ¡Buen Camino!');
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shrink-0 cursor-pointer transition"
+                >
+                  Solo kilómetros
+                </button>
+              </div>
+
+              {/* Option B: Full Factory Reset for New School Year / Other School */}
+              <div className="p-4 rounded-2xl border-2 border-red-200 bg-red-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <p className="font-extrabold text-sm text-red-900 flex items-center gap-1.5">
+                    <School className="w-4 h-4 text-red-600" />
+                    <span>2. Nuevo curso escolar u otro centro (todo desde cero)</span>
+                  </p>
+                  <p className="text-xs font-semibold text-red-800/80 mt-0.5">
+                    Borra kilómetros, alumnos, clases, nombre y escudo del colegio para empezar limpio en otro año o centro.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetEverythingFresh();
+                    setResetModalOpen(false);
+                    showToast('Aplicación reiniciada por completo para un nuevo curso o centro.');
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-xs shrink-0 cursor-pointer shadow-xs transition flex items-center justify-center gap-1"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Empezar de cero</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-1">
               <button
                 type="button"
                 onClick={() => setResetModalOpen(false)}
-                className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-slate-700 font-extrabold text-sm cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-slate-700 font-extrabold text-sm cursor-pointer"
               >
                 Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  resetProgress();
-                  setResetModalOpen(false);
-                  showToast('Kilómetros reiniciados al Km 0. ¡Buen Camino!');
-                }}
-                className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-sm shadow cursor-pointer"
-              >
-                Sí, reiniciar km
               </button>
             </div>
           </div>

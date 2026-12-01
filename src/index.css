@@ -97,6 +97,56 @@ body {
   animation: pulseRing 2s ease-out infinite;
 }
 
+/* Animated SVG Walking Pilgrim (used on Leaflet Map and horizontal StageProgressMap) */
+@keyframes pilgrimWalkFront {
+  0%, 100% { transform: rotate(-16deg); }
+  50% { transform: rotate(18deg); }
+}
+
+@keyframes pilgrimWalkBack {
+  0%, 100% { transform: rotate(18deg); }
+  50% { transform: rotate(-16deg); }
+}
+
+@keyframes pilgrimBodyBob {
+  0%, 100% { transform: translateY(0px); }
+  25%, 75% { transform: translateY(-2.4px); }
+}
+
+@keyframes pilgrimStaffSwing {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(7deg); }
+}
+
+.pilgrim-walker-svg .pilgrim-leg-front {
+  transform-origin: 34px 42px;
+  animation: pilgrimWalkFront 0.72s ease-in-out infinite;
+}
+
+.pilgrim-walker-svg .pilgrim-leg-back {
+  transform-origin: 27px 42px;
+  animation: pilgrimWalkBack 0.72s ease-in-out infinite;
+}
+
+.pilgrim-walker-svg .pilgrim-body-bob {
+  animation: pilgrimBodyBob 0.72s ease-in-out infinite;
+}
+
+.pilgrim-walker-svg .pilgrim-staff-swing {
+  transform-origin: 44px 35px;
+  animation: pilgrimStaffSwing 0.72s ease-in-out infinite;
+}
+
+@keyframes caminoFlowDash {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+.camino-animated-trail {
+  animation: caminoFlowDash 1.4s linear infinite;
+}
+
 /* Leaflet styling refinements */
 .leaflet-container {
   font-family: var(--font-sans) !important;

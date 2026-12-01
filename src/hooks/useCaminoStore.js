@@ -3,12 +3,22 @@ import {
   STORAGE_KEY,
   LEGACY_STORAGE_KEY,
   createInitialState,
+  createBlankNewYearState,
   createSampleEntries,
   pickAvatarForIndex,
 } from '../data/defaults';
 import { MILESTONES } from '../data/milestones';
 import { getJourneyStatus } from '../utils/geo';
 import { computeEcoMetrics } from '../utils/format';
+
+function toLocalDayKey(dateInput) {
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return null;
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
 
 function loadPersistedState() {
   const base = createInitialState();
@@ -74,13 +84,14 @@ export function useCaminoStore() {
     }
   }, [state]);
 
-  // Derived totals, student stats, class stats, journey status
+  // Derived totals, student stats, class stats, 14-day trend, streak & journey status
   const derived = useMemo(() => {
     let totalKm = 0;
     const byTransport = { andando: 0, bici: 0, patin: 0 };
     const byScope = { cole: 0, fuera: 0 };
     const classStats = {};
     const studentStats = {};
+    const kmByDay = {};
 
     state.classes.forEach((cls) => {
       classStats[cls.id] = { km: 0, trips: 0, participantsCount: 0 };
@@ -101,6 +112,11 @@ export function useCaminoStore() {
       totalKm += km;
       if (byTransport[entry.transport] !== undefined) byTransport[entry.transport] += km;
       if (byScope[entry.scope] !== undefined) byScope[entry.scope] += km;
+
+      const dayKey = toLocalDayKey(entry.date);
+      if (dayKey && km > 0) {
+        kmByDay[dayKey] = (kmByDay[dayKey] || 0) + km;
+      }
 
       const ids = Array.isArray(entry.studentIds) ? entry.studentIds : [];
       if (ids.length > 0) {
@@ -131,6 +147,40 @@ export function useCaminoStore() {
       }
     });
 
+    // Build last 14 calendar days series
+    const today = new Date();
+    today.setHours(12, 0, 0, 0);
+    const dailySeries = [];
+    for (let offset = 13; offset >= 0; offset--) {
+      const d = new Date(today.getTime() - offset * 86400000);
+      const key = toLocalDayKey(d);
+      const km = Math.round((kmByDay[key] || 0) * 10) / 10;
+      dailySeries.push({
+        key,
+        shortLabel: d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' }),
+        weekday: d.toLocaleDateString('es-ES', { weekday: 'short' }).slice(0, 2),
+        km,
+        isToday: offset === 0,
+      });
+    }
+
+    // Cooperative streak: consecutive active days ending today (or yesterday if nothing logged yet today)
+    let streakDays = 0;
+    const todayKey = toLocalDayKey(today);
+    const startOffset = kmByDay[todayKey] > 0 ? 0 : 1;
+    for (let offset = startOffset; offset < 365; offset++) {
+      const d = new Date(today.getTime() - offset * 86400000);
+      const key = toLocalDayKey(d);
+      if ((kmByDay[key] || 0) > 0) {
+        streakDays += 1;
+      } else {
+        break;
+      }
+    }
+
+    const activeDaysCount = Object.keys(kmByDay).length;
+    const last14DaysKm = Math.round(dailySeries.reduce((s, d) => s + d.km, 0) * 10) / 10;
+
     totalKm = Math.round(totalKm * 100) / 100;
     const journey = getJourneyStatus(totalKm);
     const eco = computeEcoMetrics(totalKm, state.school.co2Factor);
@@ -143,6 +193,10 @@ export function useCaminoStore() {
       studentStats,
       journey,
       eco,
+      dailySeries,
+      streakDays,
+      activeDaysCount,
+      last14DaysKm,
     };
   }, [state.entries, state.classes, state.students, state.school.co2Factor]);
 
@@ -157,15 +211,24 @@ export function useCaminoStore() {
 
   const completeOnboarding = useCallback((schoolPatch, withDemoData = false) => {
     setState((prev) => {
-      const nextEntries = withDemoData && prev.entries.length === 0 ? createSampleEntries() : prev.entries;
-      const demoTotal = nextEntries.reduce((sum, e) => sum + (Number(e.km) || 0), 0);
-      const unlocked = MILESTONES.filter((m) => demoTotal >= m.km || m.km === 0).map((m) => m.id);
+      if (withDemoData) {
+        const sampleBase = createInitialState();
+        const nextEntries = createSampleEntries();
+        const demoTotal = nextEntries.reduce((sum, e) => sum + (Number(e.km) || 0), 0);
+        const unlocked = MILESTONES.filter((m) => demoTotal >= m.km || m.km === 0).map((m) => m.id);
+        return {
+          ...sampleBase,
+          onboarded: true,
+          soundEnabled: prev.soundEnabled,
+          school: { ...sampleBase.school, ...schoolPatch },
+          entries: nextEntries,
+          unlockedMilestoneIds: unlocked,
+        };
+      }
       return {
         ...prev,
         onboarded: true,
         school: { ...prev.school, ...schoolPatch },
-        entries: nextEntries,
-        unlockedMilestoneIds: unlocked,
       };
     });
   }, []);
@@ -174,10 +237,6 @@ export function useCaminoStore() {
     setState((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }));
   }, []);
 
-  /**
-   * Adds a new entry linked to 0, 1, or multiple student profiles.
-   * Returns { entry, previousKm, newKm, newlyUnlockedMilestones }.
-   */
   const addEntry = useCallback(
     ({ kmPerStudent, totalKmOverride, transport, scope, studentIds = [], classId = null, note = '' }) => {
       const count = studentIds.length;
@@ -197,10 +256,8 @@ export function useCaminoStore() {
       const prevLapKm = previousKm - prevLaps * 680;
       const nextLapKm = newKm - nextLaps * 680;
 
-      // Determine milestones crossed during this step (handling lap wrap-around cleanly!)
       let newlyCrossed = [];
       if (completedNewLap) {
-        // Crossed Santiago (680 km) + possibly early milestones of the new lap
         const santiago = MILESTONES[MILESTONES.length - 1];
         const earlyNewLap = MILESTONES.filter((m) => m.km > 0 && m.km < 680 && nextLapKm >= m.km);
         newlyCrossed = [santiago, ...earlyNewLap];
@@ -269,6 +326,9 @@ export function useCaminoStore() {
     });
   }, []);
 
+  /**
+   * Resets ONLY kilometers & laps while preserving school, logo, classes, and student profiles.
+   */
   const resetProgress = useCallback(() => {
     setState((prev) => ({
       ...prev,
@@ -277,9 +337,21 @@ export function useCaminoStore() {
     }));
   }, []);
 
+  /**
+   * Full brand-new school year / different school factory reset:
+   * clears school info, logo, classes, students, and entries, opening the welcome setup cleanly!
+   */
+  const resetEverythingFresh = useCallback(() => {
+    setState(createBlankNewYearState());
+  }, []);
+
   const replaceState = useCallback((nextState) => {
     const nextKm = (nextState.entries || []).reduce((acc, e) => acc + (Number(e.km) || 0), 0);
-    const unlocked = MILESTONES.filter((m) => nextKm >= m.km || m.km === 0).map((m) => m.id);
+    const nextLaps = Math.floor(nextKm / 680);
+    const unlocked =
+      nextLaps >= 1
+        ? MILESTONES.map((m) => m.id)
+        : MILESTONES.filter((m) => nextKm >= m.km || m.km === 0).map((m) => m.id);
     setState({
       ...nextState,
       unlockedMilestoneIds: unlocked,
@@ -287,7 +359,7 @@ export function useCaminoStore() {
   }, []);
 
   // Classes CRUD
-  const addClass = useCallback((name, color = '#2E6B4E', icon = '🎒') => {
+  const addClass = useCallback((name, color = '#2E6B4E', icon = 'backpack') => {
     const trimmed = name.trim();
     if (!trimmed) return null;
     const newCls = {
@@ -379,6 +451,7 @@ export function useCaminoStore() {
     addEntry,
     deleteEntry,
     resetProgress,
+    resetEverythingFresh,
     replaceState,
     addClass,
     updateClass,

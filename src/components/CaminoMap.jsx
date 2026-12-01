@@ -1,16 +1,31 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import L from 'leaflet';
-import { Maximize2, Navigation, Play, MapPin, Layers } from 'lucide-react';
+import {
+  Maximize2,
+  Navigation,
+  Play,
+  MapPin,
+  Layers,
+  Map as MapIcon,
+  Compass,
+  Globe,
+  Lock,
+  Video,
+} from 'lucide-react';
 import { MILESTONES, TOTAL_KM } from '../data/milestones';
 import { getCoordsAtKm, getFullRouteCoords, getRouteSegmentCoords } from '../utils/geo';
 import { formatNum } from '../utils/format';
+import {
+  getWalkingPilgrimMapSvgHtml,
+  getMilestoneSvgMarkup,
+  MilestoneSvgIcon,
+} from './CaminoIcons';
 
-// 100% Free, Zero-API-Key verified tile layers for Spain
+// 100% Free, Zero-API-Key verified tile layers for Spain (zero emojis)
 const MAP_STYLES = {
   ign: {
     id: 'ign',
     label: 'Mapa España',
-    emoji: '🇪🇸',
     url: 'https://www.ign.es/wmts/ign-base?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=IGNBaseTodo&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg',
     attribution: '&copy; Instituto Geográfico Nacional (IGN España)',
     maxZoom: 17,
@@ -18,7 +33,6 @@ const MAP_STYLES = {
   osm: {
     id: 'osm',
     label: 'Callejero',
-    emoji: '🗺️',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap contributors',
     maxZoom: 18,
@@ -26,25 +40,24 @@ const MAP_STYLES = {
   satellite: {
     id: 'satellite',
     label: 'Satélite',
-    emoji: '🛰️',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     attribution: '&copy; Esri World Imagery',
     maxZoom: 17,
   },
 };
 
-function createPilgrimDivIcon(themePrimary) {
+function createWalkingPilgrimDivIcon(themePrimary, facingLeft = true) {
   return L.divIcon({
     className: 'custom-pilgrim-icon',
-    iconSize: [52, 52],
-    iconAnchor: [26, 44],
+    iconSize: [58, 60],
+    iconAnchor: [29, 52],
     html: `
-      <div style="position:relative;width:52px;height:52px;display:flex;align-items:center;justify-content:center;">
-        <div class="pilgrim-pulse-ring" style="position:absolute;width:44px;height:44px;border-radius:999px;background:#F2B705;opacity:0.65;"></div>
-        <div style="position:relative;width:42px;height:42px;border-radius:999px;background:${themePrimary};border:3px solid #F2B705;box-shadow:0 6px 16px rgba(0,0,0,0.32);display:flex;align-items:center;justify-content:center;font-size:21px;">
-          🥾
+      <div style="position:relative;width:58px;height:60px;display:flex;align-items:center;justify-content:center;">
+        <div class="pilgrim-pulse-ring" style="position:absolute;bottom:2px;width:36px;height:18px;border-radius:999px;background:#F4B915;opacity:0.65;"></div>
+        <div style="position:absolute;bottom:4px;width:34px;height:12px;border-radius:999px;background:${themePrimary};border:2.5px solid #F4B915;box-shadow:0 4px 10px rgba(0,0,0,0.28);"></div>
+        <div style="position:relative;transform:translateY(-4px);">
+          ${getWalkingPilgrimMapSvgHtml(facingLeft)}
         </div>
-        <div style="position:absolute;bottom:2px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid #F2B705;"></div>
       </div>
     `,
   });
@@ -52,20 +65,29 @@ function createPilgrimDivIcon(themePrimary) {
 
 function createMilestoneDivIcon(milestone, reachedInLap, unlockedHistorically, isNext) {
   const bg = reachedInLap
-    ? '#F2B705'
+    ? '#F4B915'
     : unlockedHistorically
-      ? '#10B981'
+      ? '#D1FAE5'
       : isNext
         ? '#FFFFFF'
         : '#F1F5F9';
   const border = reachedInLap
     ? '#163928'
     : unlockedHistorically
-      ? '#065F46'
+      ? '#059669'
       : isNext
         ? '#D98A16'
         : '#94A3B8';
-  const size = milestone.km === 0 || milestone.km === TOTAL_KM ? 34 : isNext ? 30 : 26;
+  const size = milestone.km === 0 || milestone.km === TOTAL_KM ? 36 : isNext ? 32 : 28;
+
+  const lockSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
+  const targetSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.5" fill="#D97706"/></svg>`;
+  const inner =
+    reachedInLap || unlockedHistorically
+      ? getMilestoneSvgMarkup(milestone.id, size - 10)
+      : isNext
+        ? targetSvg
+        : lockSvg;
 
   return L.divIcon({
     className: 'custom-milestone-icon',
@@ -78,15 +100,14 @@ function createMilestoneDivIcon(milestone, reachedInLap, unlockedHistorically, i
         border-radius:999px;
         background:${bg};
         border:2.5px solid ${border};
-        box-shadow:0 3px 10px rgba(15,23,42,0.22);
+        box-shadow:0 3px 10px rgba(15,23,42,0.24);
         display:flex;
         align-items:center;
         justify-content:center;
-        font-size:${size > 28 ? 15 : 13}px;
         cursor:pointer;
         transition:transform 0.2s;
       " title="${milestone.name} (Km ${milestone.km})">
-        ${reachedInLap ? milestone.icon : unlockedHistorically ? '✓' : isNext ? '🎯' : '🔒'}
+        ${inner}
       </div>
     `,
   });
@@ -94,16 +115,18 @@ function createMilestoneDivIcon(milestone, reachedInLap, unlockedHistorically, i
 
 export default function CaminoMap({
   journey,
-  themePrimary = '#21523B',
+  themePrimary = '#1F5E43',
   cinematicSignal,
   lastStepRange,
   onSelectMilestone,
   isVisible = true,
+  heightClass = 'h-[360px] sm:h-[440px] lg:h-[470px]',
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const tileLayerRef = useRef(null);
   const completedLineRef = useRef(null);
+  const flowDashLineRef = useRef(null);
   const glowLineRef = useRef(null);
   const animatedSegRef = useRef(null);
   const pilgrimMarkerRef = useRef(null);
@@ -135,7 +158,6 @@ export default function CaminoMap({
       scrollWheelZoom: true,
     });
 
-    // Free official IGN España tiles (zero API key, zero watermarks)
     const initialStyle = MAP_STYLES.ign;
     tileLayerRef.current = L.tileLayer(initialStyle.url, {
       attribution: initialStyle.attribution,
@@ -144,53 +166,60 @@ export default function CaminoMap({
 
     const fullCoords = getFullRouteCoords();
 
-    // Remaining route dashed base line
+    // Remaining route soft dashed guideline
     L.polyline(fullCoords, {
       color: '#475569',
       weight: 4,
-      opacity: 0.5,
+      opacity: 0.48,
       dashArray: '8, 10',
       lineCap: 'round',
     }).addTo(map);
 
-    // Completed trail outer glow + vibrant inner Camino gold line
+    // Completed Camino route: rich forest shadow + golden road + animated moving light dashes
     glowLineRef.current = L.polyline([], {
-      color: '#163928',
-      weight: 10,
-      opacity: 0.35,
+      color: '#15402E',
+      weight: 11,
+      opacity: 0.42,
       lineCap: 'round',
       lineJoin: 'round',
     }).addTo(map);
 
     completedLineRef.current = L.polyline([], {
-      color: '#F2B705',
-      weight: 5.5,
+      color: '#F4B915',
+      weight: 6,
       opacity: 1,
       lineCap: 'round',
       lineJoin: 'round',
     }).addTo(map);
 
-    // Animated pulse highlight for recently walked stretch
+    flowDashLineRef.current = L.polyline([], {
+      color: '#FFFBEB',
+      weight: 2.5,
+      opacity: 0.85,
+      dashArray: '6, 12',
+      lineCap: 'round',
+      className: 'camino-animated-trail',
+    }).addTo(map);
+
+    // Animated emerald highlight during cinematic progression
     animatedSegRef.current = L.polyline([], {
       color: '#10B981',
       weight: 7,
-      opacity: 0.9,
+      opacity: 0.92,
       lineCap: 'round',
     }).addTo(map);
 
-    // Pilgrim Marker
+    // Animated Walking SVG Pilgrim Marker (facing NW toward Santiago!)
     pilgrimMarkerRef.current = L.marker(getCoordsAtKm(0), {
-      icon: createPilgrimDivIcon(themePrimary),
+      icon: createWalkingPilgrimDivIcon(themePrimary, true),
       zIndexOffset: 1000,
     }).addTo(map);
 
     mapRef.current = map;
 
-    // Fit full route initially
     const bounds = L.latLngBounds(fullCoords);
     map.fitBounds(bounds, { padding: [36, 36] });
 
-    // ResizeObserver for Split View / Tab changes
     const ro = new ResizeObserver(() => {
       map.invalidateSize();
     });
@@ -204,7 +233,7 @@ export default function CaminoMap({
     };
   }, [clearPendingAnimations]);
 
-  // Switch base map tile layer cleanly without resetting map view
+  // Switch base map tile layer cleanly
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -219,7 +248,6 @@ export default function CaminoMap({
     tileLayerRef.current.bringToBack();
   }, [mapStyleId]);
 
-  // Invalidate size whenever visibility changes
   useEffect(() => {
     if (isVisible && mapRef.current) {
       const id = setTimeout(() => mapRef.current?.invalidateSize(), 120);
@@ -227,7 +255,7 @@ export default function CaminoMap({
     }
   }, [isVisible]);
 
-  // Update route trail, pilgrim marker & 13 milestone pins whenever progress or theme changes
+  // Update route trail, animated walking pilgrim marker & 13 illustrated landmark pins
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -235,15 +263,19 @@ export default function CaminoMap({
     const completedCoords = getRouteSegmentCoords(0, journey.lapKm);
     glowLineRef.current?.setLatLngs(completedCoords);
     completedLineRef.current?.setLatLngs(completedCoords);
+    flowDashLineRef.current?.setLatLngs(completedCoords);
 
-    pilgrimMarkerRef.current?.setIcon(createPilgrimDivIcon(themePrimary));
+    // Compute facing direction toward next milestone (generally West -> facingLeft = true)
+    const nextMs = journey.nextMilestone || MILESTONES[MILESTONES.length - 1];
+    const facingLeft = (nextMs?.lng ?? -8.54) <= journey.currentCoords[1];
+
+    pilgrimMarkerRef.current?.setIcon(createWalkingPilgrimDivIcon(themePrimary, facingLeft));
     pilgrimMarkerRef.current?.setLatLng(journey.currentCoords);
     pilgrimMarkerRef.current?.bindTooltip(
       `<div style="font-weight:800;font-size:12px;">Vuelta ${journey.currentLap} · Km ${formatNum(journey.lapKm, 1)} / ${TOTAL_KM}</div>`,
-      { direction: 'top', offset: [0, -36] }
+      { direction: 'top', offset: [0, -48] }
     );
 
-    // Refresh milestone markers
     milestoneMarkersRef.current.forEach((m) => m.remove());
     milestoneMarkersRef.current = [];
 
@@ -258,8 +290,8 @@ export default function CaminoMap({
       }).addTo(map);
 
       marker.bindTooltip(
-        `<div style="font-weight:800;font-size:12px;">${ms.icon} ${ms.shortName} · Km ${ms.km}</div>`,
-        { direction: 'top', offset: [0, -14] }
+        `<div style="font-weight:800;font-size:12px;">${ms.shortName} · Km ${ms.km}</div>`,
+        { direction: 'top', offset: [0, -16] }
       );
 
       marker.on('click', () => {
@@ -274,7 +306,6 @@ export default function CaminoMap({
     });
   }, [journey, themePrimary, onSelectMilestone, clearPendingAnimations]);
 
-  // Helper controls
   const fitFullRoute = useCallback(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -292,12 +323,7 @@ export default function CaminoMap({
     map.flyTo(journey.currentCoords, 9.5, { duration: 1.3 });
   }, [journey.currentCoords, clearPendingAnimations]);
 
-  /**
-   * 3-Step Cinematic Zoom Sequence:
-   * 1. Aerial overview of Spain (Madrid -> Santiago)
-   * 2. Smooth flyTo zoom into current school location + animated trail progression
-   * 3. Frame current position alongside the next upcoming milestone
-   */
+  // 3-Step Cinematic Zoom Sequence with walking pilgrim gliding along the walked stretch
   const playCinematicTour = useCallback(
     (stepRange = null) => {
       const map = mapRef.current;
@@ -308,7 +334,6 @@ export default function CaminoMap({
       setTourStatus('1/3 · Vista aérea: Madrid (Km 0) → Santiago (680 km)');
       animatedSegRef.current?.setLatLngs([]);
 
-      // Step 1: Aerial overview across Spain
       map.flyToBounds(fullBounds, { padding: [34, 34], duration: 1.0 });
 
       const t1 = setTimeout(() => {
@@ -316,10 +341,9 @@ export default function CaminoMap({
         const fromKm = stepRange ? stepRange.fromLapKm : Math.max(0, journey.lapKm - 25);
         const toKm = journey.lapKm;
 
-        setTourStatus(`2/3 · Acercándonos a nuestra posición (Km ${formatNum(toKm, 1)})`);
+        setTourStatus(`2/3 · Avanzando hasta nuestra posición (Km ${formatNum(toKm, 1)})`);
         mapRef.current.flyTo(getCoordsAtKm(toKm), 9.2, { duration: 1.65 });
 
-        // Animate the pilgrim sliding along the latest walked stretch
         const animStart = performance.now();
         const animDur = 1550;
         const stepAnim = (now) => {
@@ -358,7 +382,6 @@ export default function CaminoMap({
     [journey, clearPendingAnimations]
   );
 
-  // Auto-run cinematic tour when triggered from outside (e.g. "Ver nuestro avance" or after adding km while viewing map)
   useEffect(() => {
     if (!cinematicSignal || !isVisible) return;
     const t = setTimeout(() => {
@@ -367,71 +390,81 @@ export default function CaminoMap({
     return () => clearTimeout(t);
   }, [cinematicSignal, isVisible, lastStepRange, playCinematicTour]);
 
+  const renderStyleIcon = (id) => {
+    if (id === 'ign') return <Compass className="w-3.5 h-3.5" />;
+    if (id === 'osm') return <MapIcon className="w-3.5 h-3.5" />;
+    return <Globe className="w-3.5 h-3.5" />;
+  };
+
   return (
     <div className="flex flex-col gap-3">
-      {/* Map Viewport */}
-      <div className="relative w-full h-[380px] sm:h-[440px] lg:h-[470px] rounded-2xl overflow-hidden border border-stone-200 shadow-inner">
+      {/* Map Viewport — `isolate z-0` traps Leaflet internal z-400 panes so they NEVER bleed over modals! */}
+      <div
+        className={`isolate relative z-0 w-full ${heightClass} rounded-2xl overflow-hidden border border-stone-200 shadow-inner`}
+      >
         <div ref={containerRef} className="w-full h-full" />
 
         {/* Map Action Bar */}
-        <div className="absolute top-3 right-3 z-[400] flex flex-wrap justify-end gap-2">
+        <div className="absolute top-2.5 right-2.5 z-[450] flex flex-wrap justify-end gap-1.5 sm:gap-2 max-w-[82%]">
           <button
             type="button"
             onClick={() => playCinematicTour(lastStepRange)}
-            className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg flex items-center gap-1.5 transition cursor-pointer"
+            className="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] sm:text-xs shadow-lg flex items-center gap-1.5 transition cursor-pointer"
           >
-            <Play className="w-4 h-4 fill-current" />
-            <span>Ver nuestro avance en el mapa</span>
+            <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+            <span className="hidden sm:inline">Ver nuestro avance en el mapa</span>
+            <span className="sm:hidden">Ver avance</span>
           </button>
           <button
             type="button"
             onClick={fitFullRoute}
-            className="px-3 py-2 rounded-xl bg-white/95 hover:bg-white text-slate-800 font-extrabold text-xs shadow-md flex items-center gap-1.5 transition cursor-pointer"
+            className="px-2.5 sm:px-3 py-2 rounded-xl bg-white/95 hover:bg-white text-slate-800 font-extrabold text-xs shadow-md flex items-center gap-1.5 transition cursor-pointer"
             title="Ver recorrido completo de Madrid a Santiago"
           >
             <Maximize2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Recorrido completo</span>
+            <span className="hidden md:inline">Recorrido completo</span>
           </button>
           <button
             type="button"
             onClick={zoomToCurrent}
-            className="px-3 py-2 rounded-xl bg-white/95 hover:bg-white text-slate-800 font-extrabold text-xs shadow-md flex items-center gap-1.5 transition cursor-pointer"
+            className="px-2.5 sm:px-3 py-2 rounded-xl bg-white/95 hover:bg-white text-slate-800 font-extrabold text-xs shadow-md flex items-center gap-1.5 transition cursor-pointer"
             title="Centrar en posición actual"
           >
             <Navigation className="w-3.5 h-3.5 text-emerald-700" />
-            <span className="hidden sm:inline">Posición actual</span>
+            <span className="hidden md:inline">Posición actual</span>
           </button>
         </div>
 
-        {/* Map Style Switcher (IGN España / OSM / Satélite) */}
-        <div className="absolute bottom-3 left-3 z-[400] inline-flex items-center gap-1 bg-white/95 p-1 rounded-xl shadow-md border border-stone-200 backdrop-blur-sm">
+        {/* Map Style Switcher (IGN España / Callejero / Satélite — zero emojis) */}
+        <div className="absolute bottom-2.5 left-2.5 z-[450] inline-flex items-center gap-1 bg-white/95 p-1 rounded-xl shadow-md border border-stone-200 backdrop-blur-sm">
           <Layers className="w-3.5 h-3.5 text-slate-400 ml-1.5 mr-0.5 hidden sm:block" />
           {Object.values(MAP_STYLES).map((st) => (
             <button
               key={st.id}
               type="button"
               onClick={() => setMapStyleId(st.id)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer flex items-center gap-1 ${
+              className={`px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer flex items-center gap-1 ${
                 mapStyleId === st.id
                   ? 'bg-slate-900 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-stone-100'
               }`}
             >
-              <span>{st.emoji}</span>
+              {renderStyleIcon(st.id)}
               <span>{st.label}</span>
             </button>
           ))}
         </div>
 
-        {/* Cinematic Tour Status Toast inside map */}
+        {/* Cinematic Tour Status Badge inside map */}
         {tourStatus && (
-          <div className="absolute bottom-14 sm:bottom-4 left-1/2 -translate-x-1/2 z-[400] px-4 py-2 rounded-2xl bg-slate-900/90 text-white text-xs sm:text-sm font-extrabold shadow-xl border border-amber-400/80 whitespace-nowrap">
-            🎥 {tourStatus}
+          <div className="absolute bottom-14 sm:bottom-4 left-1/2 -translate-x-1/2 z-[450] px-3.5 py-2 rounded-2xl bg-slate-900/92 text-white text-[11px] sm:text-xs font-extrabold shadow-xl border border-amber-400/80 whitespace-nowrap flex items-center gap-1.5 max-w-[92%] truncate">
+            <Video className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span className="truncate">{tourStatus}</span>
           </div>
         )}
       </div>
 
-      {/* Quick Clickable Unlocked Milestones Bar */}
+      {/* Quick Clickable Illustrated Milestones Bar */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 custom-scroll">
         <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 shrink-0 flex items-center gap-1">
           <MapPin className="w-3.5 h-3.5 text-amber-600" /> Hitos:
@@ -450,7 +483,7 @@ export default function CaminoMap({
                 }
                 if (unlocked && onSelectMilestone) onSelectMilestone(ms);
               }}
-              className={`shrink-0 px-2.5 py-1 rounded-xl text-xs font-extrabold border transition flex items-center gap-1 cursor-pointer ${
+              className={`shrink-0 px-2.5 py-1 rounded-xl text-xs font-extrabold border transition flex items-center gap-1.5 cursor-pointer ${
                 reachedThisLap
                   ? 'bg-amber-50 border-amber-400 text-slate-900 hover:bg-amber-100'
                   : unlocked
@@ -459,7 +492,11 @@ export default function CaminoMap({
               }`}
               title={unlocked ? `Ver ficha de ${ms.name}` : `Se desbloquea en el Km ${ms.km}`}
             >
-              <span>{unlocked ? ms.icon : '🔒'}</span>
+              {unlocked ? (
+                <MilestoneSvgIcon milestoneId={ms.id} size={16} />
+              ) : (
+                <Lock className="w-3 h-3 text-slate-400" />
+              )}
               <span>{ms.shortName}</span>
               <span className="opacity-70">{ms.km}</span>
             </button>

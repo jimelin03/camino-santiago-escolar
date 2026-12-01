@@ -1,6 +1,10 @@
 import React from 'react';
 import { getAvatarById } from '../data/avatars';
 
+/**
+ * Illustrated SVG cartoon Pilgrim Kid portrait (soft, warm, joyful storybook aesthetic).
+ * Replaces legacy monster avatars while staying 100% compatible with saved student avatarIds.
+ */
 export default function AvatarSvg({ avatarId, size = 64, className = '', showShellPin = false }) {
   const av = getAvatarById(avatarId);
 
@@ -8,141 +12,140 @@ export default function AvatarSvg({ avatarId, size = 64, className = '', showShe
     <svg
       width={size}
       height={size}
-      viewBox="0 0 80 80"
-      className={`select-none ${className}`}
+      viewBox="0 0 100 100"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
       aria-hidden="true"
     >
-      {/* Background circle */}
-      <circle cx="40" cy="40" r="38" fill={av.bg} />
-      <circle cx="40" cy="40" r="36.5" fill="none" stroke={av.body} strokeWidth="2" opacity="0.25" />
+      {/* Circular warm badge backdrop */}
+      <circle cx="50" cy="50" r="46" fill={av.bg} stroke="#FFFFFF" strokeWidth="3.5" />
 
-      {/* Ears / Top decorative traits */}
-      {av.earType === 'leaf' && (
-        <g>
-          <path d="M40 20 C34 8, 22 10, 26 20 C30 22, 36 22, 40 20 Z" fill={av.accent} />
-          <path d="M40 20 C46 8, 58 10, 54 20 C50 22, 44 22, 40 20 Z" fill={av.body} />
-        </g>
+      {/* Back Hair Layer */}
+      {av.hairStyle === 'pigtails' && (
+        <>
+          <circle cx="21" cy="48" r="11" fill={av.hair} />
+          <circle cx="79" cy="48" r="11" fill={av.hair} />
+          <circle cx="26" cy="43" r="3" fill={av.scarf} />
+          <circle cx="74" cy="43" r="3" fill={av.scarf} />
+        </>
       )}
-      {av.earType === 'cat' && (
-        <g>
-          <polygon points="21,28 24,11 36,21" fill={av.body} />
-          <polygon points="24,25 26,16 32,22" fill={av.belly} />
-          <polygon points="59,28 56,11 44,21" fill={av.body} />
-          <polygon points="56,25 54,16 48,22" fill={av.belly} />
-        </g>
+      {av.hairStyle === 'braids' && (
+        <>
+          <ellipse cx="26" cy="57" rx="6.5" ry="15" fill={av.hair} />
+          <ellipse cx="74" cy="57" rx="6.5" ry="15" fill={av.hair} />
+          <rect x="21" y="65" width="10" height="3.2" rx="1.6" fill={av.scarf} />
+          <rect x="69" y="65" width="10" height="3.2" rx="1.6" fill={av.scarf} />
+        </>
       )}
-      {av.earType === 'round' && (
-        <g>
-          <circle cx="22" cy="22" r="8" fill={av.body} />
-          <circle cx="22" cy="22" r="4.5" fill={av.belly} />
-          <circle cx="58" cy="22" r="8" fill={av.body} />
-          <circle cx="58" cy="22" r="4.5" fill={av.belly} />
-        </g>
+      {av.hairStyle === 'buns' && (
+        <>
+          <circle cx="26" cy="27" r="10.5" fill={av.hair} />
+          <circle cx="74" cy="27" r="10.5" fill={av.hair} />
+        </>
       )}
-      {av.earType === 'antenna' && (
-        <g>
-          <path d="M31 23 Q26 12 22 14" stroke={av.accent} strokeWidth="3" fill="none" strokeLinecap="round" />
-          <circle cx="21" cy="14" r="4.5" fill="#F2B705" />
-          <path d="M49 23 Q54 12 58 14" stroke={av.accent} strokeWidth="3" fill="none" strokeLinecap="round" />
-          <circle cx="59" cy="14" r="4.5" fill="#F2B705" />
-        </g>
+      {av.hairStyle === 'bob' && (
+        <path d="M23 48C23 30 33 22 50 22C67 22 77 30 77 48V64C77 67 72 68 69 65H31C28 68 23 67 23 64V48Z" fill={av.hair} />
       )}
-      {av.earType === 'horns' && (
-        <g>
-          <path d="M24 25 Q18 14 27 12 Q30 16 31 22 Z" fill={av.accent} />
-          <path d="M56 25 Q62 14 53 12 Q50 16 49 22 Z" fill={av.accent} />
-        </g>
-      )}
-      {av.earType === 'rays' && (
-        <g fill="#F2B705">
-          <polygon points="40,7 36,18 44,18" />
-          <polygon points="24,13 24,23 32,19" />
-          <polygon points="56,13 56,23 48,19" />
-        </g>
-      )}
-      {av.earType === 'fins' && (
-        <g>
-          <path d="M16 42 Q8 34 15 26 Q22 31 20 41 Z" fill={av.accent} />
-          <path d="M64 42 Q72 34 65 26 Q58 31 60 41 Z" fill={av.accent} />
-        </g>
-      )}
-      {av.earType === 'star' && (
-        <g>
-          <polygon
-            points="40,7 43,14 50,14 44.5,18.5 46.5,25 40,21 33.5,25 35.5,18.5 30,14 37,14"
-            fill="#F2B705"
-          />
-        </g>
+      {av.hairStyle === 'afro' && (
+        <>
+          <circle cx="50" cy="36" r="24" fill={av.hair} />
+          <circle cx="28" cy="42" r="12" fill={av.hair} />
+          <circle cx="72" cy="42" r="12" fill={av.hair} />
+        </>
       )}
 
-      {/* Little feet */}
-      <ellipse cx="30" cy="65" rx="7" ry="4.5" fill={av.accent} />
-      <ellipse cx="50" cy="65" rx="7" ry="4.5" fill={av.accent} />
+      {/* Backpack straps peeking behind shoulders */}
+      <path d="M27 72C27 62 35 58 50 58C65 58 73 62 73 72L76 90C69 94.5 60 96 50 96C40 96 31 94.5 24 90L27 72Z" fill={av.shirt} />
+      {/* Backpack shoulder straps */}
+      <path d="M35 67V89" stroke="#5A3921" strokeWidth="4.2" strokeLinecap="round" strokeOpacity="0.8" />
+      <path d="M65 67V89" stroke="#5A3921" strokeWidth="4.2" strokeLinecap="round" strokeOpacity="0.8" />
 
-      {/* Main rounded monster-buddy body */}
-      <rect x="18" y="19" width="44" height="45" rx="22" fill={av.body} />
+      {/* Pilgrim neckerchief / scarf */}
+      <path d="M36 66C41 74 59 74 64 66C59 69 41 69 36 66Z" fill={av.scarf} />
+      <path d="M44 70L50 80L56 70H44Z" fill={av.scarf} />
 
-      {/* Soft lighter belly */}
-      <ellipse cx="40" cy="52" rx="14" ry="10" fill={av.belly} opacity="0.85" />
+      {/* Neck & Ears */}
+      <rect x="44" y="58" width="12" height="11" rx="5" fill={av.skin} />
+      <circle cx="27.5" cy="48" r="5" fill={av.skin} />
+      <circle cx="72.5" cy="48" r="5" fill={av.skin} />
 
-      {/* Little hands */}
-      <circle cx="17" cy="46" r="5" fill={av.body} />
-      <circle cx="63" cy="46" r="5" fill={av.body} />
+      {/* Head */}
+      <ellipse cx="50" cy="46.5" rx="22" ry="22.5" fill={av.skin} />
 
-      {/* Eyes */}
-      {av.eyeStyle === 'sparkle' && (
-        <g>
-          <circle cx="31" cy="36" r="5.5" fill="#FFFFFF" />
-          <circle cx="49" cy="36" r="5.5" fill="#FFFFFF" />
-          <circle cx="32" cy="36" r="3.2" fill="#1E293B" />
-          <circle cx="50" cy="36" r="3.2" fill="#1E293B" />
-          <circle cx="33.3" cy="34.5" r="1.2" fill="#FFFFFF" />
-          <circle cx="51.3" cy="34.5" r="1.2" fill="#FFFFFF" />
-        </g>
+      {/* Front Hair / Bangs */}
+      {av.hairStyle === 'spiky' && (
+        <path d="M28 42C28 28 38 22 50 22C62 22 72 28 72 42C68 34 61 31 55 34L50 28L44 34C38 31 32 34 28 42Z" fill={av.hair} />
       )}
-      {av.eyeStyle === 'happy' && (
-        <g>
-          <circle cx="31" cy="36" r="5" fill="#FFFFFF" />
-          <circle cx="49" cy="36" r="5" fill="#FFFFFF" />
-          <circle cx="31" cy="36.5" r="2.8" fill="#1E293B" />
-          <circle cx="49" cy="36.5" r="2.8" fill="#1E293B" />
-          <circle cx="32" cy="35.3" r="1" fill="#FFFFFF" />
-          <circle cx="50" cy="35.3" r="1" fill="#FFFFFF" />
-        </g>
+      {av.hairStyle === 'curly' && (
+        <>
+          <circle cx="34" cy="31" r="8" fill={av.hair} />
+          <circle cx="44" cy="27" r="9" fill={av.hair} />
+          <circle cx="56" cy="27" r="9" fill={av.hair} />
+          <circle cx="66" cy="31" r="8" fill={av.hair} />
+        </>
       )}
-      {av.eyeStyle === 'cute' && (
-        <g>
-          <ellipse cx="31" cy="36" rx="4.2" ry="5" fill="#1E293B" />
-          <ellipse cx="49" cy="36" rx="4.2" ry="5" fill="#1E293B" />
-          <circle cx="32.4" cy="34" r="1.6" fill="#FFFFFF" />
-          <circle cx="50.4" cy="34" r="1.6" fill="#FFFFFF" />
-        </g>
+      {av.hairStyle === 'parted' && (
+        <path d="M28 44C28 28 38 22 50 22C62 22 72 28 72 44C66 34 54 32 41 35C36 36 32 39 28 44Z" fill={av.hair} />
       )}
-      {av.eyeStyle === 'grin' && (
+      {(av.hairStyle === 'pigtails' || av.hairStyle === 'braids' || av.hairStyle === 'buns' || av.hairStyle === 'bob') && (
+        <path d="M28 43C28 28 38 22 50 22C62 22 72 28 72 43C66 34 59 31 50 32C41 31 34 34 28 43Z" fill={av.hair} />
+      )}
+      {av.hairStyle === 'afro' && (
+        <path d="M28 40C32 31 40 28 50 28C60 28 68 31 72 40C66 34 58 32 50 32C42 32 34 34 28 40Z" fill={av.hair} />
+      )}
+
+      {/* Optional Cute Pilgrim Hat with Tiny White Shell */}
+      {av.hat && (
         <g>
-          <path d="M26 36 Q31 31 36 36" stroke="#1E293B" strokeWidth="2.8" fill="none" strokeLinecap="round" />
-          <path d="M44 36 Q49 31 54 36" stroke="#1E293B" strokeWidth="2.8" fill="none" strokeLinecap="round" />
+          <ellipse cx="50" cy="27.5" rx="31" ry="6.5" fill="#4A3122" />
+          <path d="M31 27C31 15.5 39 10.5 50 10.5C61 10.5 69 15.5 69 27H31Z" fill="#3B2619" />
+          <path d="M32 24.5C38 26.5 62 26.5 68 24.5" stroke="#F4B915" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M50 14.5L46.5 21.5H53.5L50 14.5Z" fill="#FFFDF7" />
         </g>
       )}
 
-      {/* Rosy cheeks */}
-      <ellipse cx="24" cy="42" rx="3.5" ry="2.1" fill="#FB7185" opacity="0.45" />
-      <ellipse cx="56" cy="42" rx="3.5" ry="2.1" fill="#FB7185" opacity="0.45" />
+      {/* Expressive Cartoon Eyes */}
+      <circle cx="41.5" cy="47.5" r="4.6" fill="#FFFFFF" />
+      <circle cx="58.5" cy="47.5" r="4.6" fill="#FFFFFF" />
+      <circle cx="42.2" cy="47.8" r="2.7" fill="#1E1714" />
+      <circle cx="59.2" cy="47.8" r="2.7" fill="#1E1714" />
+      <circle cx="43.2" cy="46.4" r="1.1" fill="#FFFFFF" />
+      <circle cx="60.2" cy="46.4" r="1.1" fill="#FFFFFF" />
 
-      {/* Friendly smile */}
+      {/* Cute Glasses (optional) */}
+      {av.glasses && (
+        <g stroke="#334155" strokeWidth="2" fill="none">
+          <circle cx="41.5" cy="47.5" r="6.8" />
+          <circle cx="58.5" cy="47.5" r="6.8" />
+          <path d="M48.3 47.5H51.7" />
+        </g>
+      )}
+
+      {/* Rosy Cheeks */}
+      <ellipse cx="34.5" cy="53.5" rx="4.2" ry="2.5" fill="#FB7185" fillOpacity="0.48" />
+      <ellipse cx="65.5" cy="53.5" rx="4.2" ry="2.5" fill="#FB7185" fillOpacity="0.48" />
+
+      {/* Friendly Smile */}
       <path
-        d="M34 44 Q40 49.5 46 44"
-        stroke="#1E293B"
-        strokeWidth="2.5"
-        fill="none"
+        d="M43 56.5C45.2 60 54.8 60 57 56.5"
+        stroke="#2B1D12"
+        strokeWidth="2.4"
         strokeLinecap="round"
       />
 
-      {/* Optional golden Camino shell badge on belly */}
+      {/* Golden Camino Scallop Shell Medal Pin unlocked after 5+ km */}
       {showShellPin && (
-        <g transform="translate(40, 54) scale(0.45)">
-          <path d="M0 10 L-11 -6 C-7 -12 7 -12 11 -6 Z" fill="#F2B705" stroke="#92400E" strokeWidth="2" />
-          <path d="M0 10 L-5 -8 M0 10 L0 -10 M0 10 L5 -8" stroke="#92400E" strokeWidth="1.5" />
+        <g transform="translate(69, 67)">
+          <circle cx="10" cy="10" r="10.5" fill="#FFFBEB" stroke="#D97706" strokeWidth="2" />
+          <path
+            d="M10 3.5L5.2 14.5H14.8L10 3.5Z"
+            fill="#F4B915"
+            stroke="#78350F"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+          <path d="M10 5.5V14M8 14L9.2 7.5M12 14L10.8 7.5" stroke="#78350F" strokeWidth="1" />
         </g>
       )}
     </svg>

@@ -1,9 +1,35 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RotateCcw, Sparkles, Compass } from 'lucide-react';
+import {
+  RotateCcw,
+  Sparkles,
+  Compass,
+  Backpack,
+  Eye,
+  Sun,
+  Sunset,
+  Clock,
+  Award,
+  Footprints,
+} from 'lucide-react';
 import { getBiomeForKm, TOTAL_KM } from '../data/milestones';
 import { formatNum } from '../utils/format';
+
+const BIOME_BADGE_COLORS = {
+  madrid_sierra: '#1F5E43',
+  castilla: '#B47616',
+  leon_montana: '#4B6478',
+  galicia_meta: '#1A6B4A',
+};
+
+const SUNSET_OVERRIDE = {
+  sky: new THREE.Color('#F2A679'),
+  fog: new THREE.Color('#FBD2AE'),
+  sunColor: new THREE.Color('#FFBA70'),
+  cloudColor: new THREE.Color('#FFE4CA'),
+};
+const MORNING_CLOUD = new THREE.Color('#FFFFFF');
 
 // Soft, warm storybook biome palettes (zero harsh cold greys)
 const BIOME_PALETTES = {
@@ -687,22 +713,276 @@ function createSmoothCathedral(gradientMap) {
   return g;
 }
 
+/**
+ * Realistic Puerta del Sol Km 0 Granite & Bronze Plaque (Procedural Canvas Texture)
+ */
+function createKm0SolPlaque() {
+  const g = new THREE.Group();
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+
+  // Warm granite stone tile background
+  ctx.fillStyle = '#D5CFC3';
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = '#9C9486';
+  ctx.lineWidth = 18;
+  ctx.strokeRect(14, 14, 484, 484);
+
+  // Bronze medallion
+  ctx.beginPath();
+  ctx.arc(256, 256, 204, 0, Math.PI * 2);
+  ctx.fillStyle = '#C9963B';
+  ctx.fill();
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = '#7C541B';
+  ctx.stroke();
+
+  // Inner compass circle
+  ctx.beginPath();
+  ctx.arc(256, 256, 162, 0, Math.PI * 2);
+  ctx.fillStyle = '#E8BE5A';
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#6B4514';
+  ctx.stroke();
+
+  // Compass rays
+  ctx.strokeStyle = '#7C541B';
+  ctx.lineWidth = 6;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    ctx.beginPath();
+    ctx.moveTo(256 + Math.cos(a) * 112, 256 + Math.sin(a) * 112);
+    ctx.lineTo(256 + Math.cos(a) * 155, 256 + Math.sin(a) * 155);
+    ctx.stroke();
+  }
+
+  // Labels
+  ctx.fillStyle = '#3B230A';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 34px Georgia, serif';
+  ctx.fillText('MADRID · SOL', 256, 178);
+  ctx.font = '900 108px Georgia, serif';
+  ctx.fillText('KM 0', 256, 294);
+  ctx.font = 'bold 28px Georgia, serif';
+  ctx.fillText('CAMINO DE SANTIAGO', 256, 354);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+
+  const slab = new THREE.Mesh(
+    new THREE.BoxGeometry(2.05, 0.08, 2.05),
+    [
+      new THREE.MeshStandardMaterial({ color: '#A8A295', roughness: 0.9 }),
+      new THREE.MeshStandardMaterial({ color: '#A8A295', roughness: 0.9 }),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }),
+      new THREE.MeshStandardMaterial({ color: '#A8A295', roughness: 0.9 }),
+      new THREE.MeshStandardMaterial({ color: '#A8A295', roughness: 0.9 }),
+      new THREE.MeshStandardMaterial({ color: '#A8A295', roughness: 0.9 }),
+    ]
+  );
+  slab.position.y = 0.04;
+  slab.receiveShadow = true;
+  g.add(slab);
+  return { group: g, texture: tex };
+}
+
+/**
+ * Dynamic Wooden Camino Signpost showing the next town name & remaining km!
+ */
+function createDynamicSignpost(gradientMap) {
+  const g = new THREE.Group();
+  const woodMat = makeToonMat('#7C4E28', gradientMap);
+
+  const post = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 2.15, 8, 14), woodMat);
+  post.position.y = 1.08;
+  post.castShadow = true;
+  g.add(post);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 176;
+  const ctx = canvas.getContext('2d');
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+
+  const updateSign = (townName, kmLeft) => {
+    ctx.fillStyle = '#8C5B32';
+    ctx.fillRect(0, 0, 512, 176);
+    ctx.fillStyle = '#A36D3E';
+    ctx.fillRect(10, 10, 492, 156);
+    ctx.strokeStyle = '#5B391C';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(8, 8, 496, 160);
+
+    // Classic Camino Yellow Arrow
+    ctx.fillStyle = '#F4B915';
+    ctx.fillRect(28, 32, 80, 22);
+    ctx.beginPath();
+    ctx.moveTo(106, 20);
+    ctx.lineTo(144, 43);
+    ctx.lineTo(106, 66);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#FFFDF5';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('CAMINO DE SANTIAGO', 158, 55);
+
+    ctx.fillStyle = '#FFE885';
+    ctx.font = '900 46px sans-serif';
+    ctx.fillText(`${townName}`, 28, 118, 340);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'right';
+    ctx.font = '900 42px sans-serif';
+    ctx.fillText(`${kmLeft} km`, 484, 118);
+
+    tex.needsUpdate = true;
+  };
+  updateSign('Cercedilla', '60,0');
+
+  const board = new THREE.Mesh(
+    new THREE.BoxGeometry(1.75, 0.62, 0.08),
+    [
+      woodMat,
+      woodMat,
+      woodMat,
+      woodMat,
+      new THREE.MeshBasicMaterial({ map: tex }),
+      woodMat,
+    ]
+  );
+  board.position.set(0.35, 1.72, 0.04);
+  board.rotation.y = -0.18;
+  board.castShadow = true;
+  g.add(board);
+
+  return { group: g, updateSign, texture: tex };
+}
+
+/**
+ * Stylized Smooth Roman Aqueduct of Segovia (Km 65 - 145)
+ */
+function createSmoothAqueduct(gradientMap) {
+  const g = new THREE.Group();
+  const stoneMat = makeToonMat('#DFC59B', gradientMap);
+  const darkStone = makeToonMat('#C4A576', gradientMap);
+
+  // 5 tall rounded piers + top cornice + 2 tiers of arches
+  for (let i = -2; i <= 2; i++) {
+    const px = i * 2.2;
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(0.62, 4.6, 0.8), stoneMat);
+    pier.position.set(px, 2.3, 0);
+    pier.castShadow = true;
+    g.add(pier);
+
+    if (i < 2) {
+      const archLow = new THREE.Mesh(
+        new THREE.TorusGeometry(0.82, 0.24, 10, 18, Math.PI),
+        darkStone
+      );
+      archLow.position.set(px + 1.1, 2.1, 0);
+      g.add(archLow);
+
+      const archHigh = new THREE.Mesh(
+        new THREE.TorusGeometry(0.82, 0.22, 10, 18, Math.PI),
+        stoneMat
+      );
+      archHigh.position.set(px + 1.1, 4.35, 0);
+      g.add(archHigh);
+    }
+  }
+  const midBeam = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.35, 0.92), darkStone);
+  midBeam.position.y = 3.05;
+  const topBeam = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.55, 0.98), stoneMat);
+  topBeam.position.y = 5.3;
+  g.add(midBeam, topBeam);
+  return g;
+}
+
+/**
+ * Stylized Rounded Castilian Windmill with gently turning sails (Km 145 - 378)
+ */
+function createSmoothWindmill(gradientMap) {
+  const g = new THREE.Group();
+  const whiteMat = makeToonMat('#FAF6EE', gradientMap);
+  const roofMat = makeToonMat('#B85A34', gradientMap);
+  const woodMat = makeToonMat('#6E4725', gradientMap);
+  const sailMat = makeToonMat('#FFF5D6', gradientMap);
+
+  const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.45, 4.4, 24), whiteMat);
+  tower.position.y = 2.2;
+  tower.castShadow = true;
+  g.add(tower);
+
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.22, 1.5, 24), roofMat);
+  roof.position.y = 5.1;
+  roof.castShadow = true;
+  g.add(roof);
+
+  const sailsPivot = new THREE.Group();
+  sailsPivot.position.set(0, 4.1, 1.25);
+  for (let i = 0; i < 4; i++) {
+    const arm = new THREE.Group();
+    arm.rotation.z = (i * Math.PI) / 2;
+    const spar = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 2.3, 6, 10), woodMat);
+    spar.position.y = 1.2;
+    const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.7, 0.05), sailMat);
+    cloth.position.set(0.32, 1.35, 0);
+    arm.add(spar, cloth);
+    sailsPivot.add(arm);
+  }
+  g.add(sailsPivot);
+  return { group: g, sailsPivot };
+}
+
+/**
+ * Traditional Galician Stone & Thatch Palloza for O Cebreiro (Km 480 - 575)
+ */
+function createSmoothPalloza(gradientMap) {
+  const g = new THREE.Group();
+  const stoneMat = makeToonMat('#A8A298', gradientMap);
+  const thatchMat = makeToonMat('#D9AD5B', gradientMap);
+  const doorMat = makeToonMat('#5E3B23', gradientMap);
+
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.25, 1.75, 24), stoneMat);
+  wall.position.y = 0.88;
+  wall.castShadow = true;
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.55, 2.3, 24), thatchMat);
+  roof.position.y = 2.85;
+  roof.castShadow = true;
+  const door = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.65, 8, 12), doorMat);
+  door.position.set(0, 0.68, 2.1);
+  door.scale.set(1, 1, 0.35);
+  g.add(wall, roof, door);
+  return g;
+}
+
 export default function PilgrimScene3D({
   lapKm,
   totalKm,
   currentLap,
   completedLaps,
+  nextMilestoneName = 'Cercedilla',
+  kmToNext = 60,
   themePrimary = '#1F5E43',
   boostSignal,
   celebrateSignal,
   lastAddedInfo,
+  heightClass = 'h-[370px] sm:h-[460px] lg:h-[500px]',
 }) {
   const mountRef = useRef(null);
   const controlsRef = useRef(null);
   const cameraRef = useRef(null);
+  const signpostUpdaterRef = useRef(null);
   const stateRef = useRef({
     lapKm,
     themePrimary,
+    timeMood: 'auto',
     boostTimer: 0,
     celebrateTimer: 0,
   });
@@ -710,11 +990,19 @@ export default function PilgrimScene3D({
   const [floatingBadge, setFloatingBadge] = useState(null);
   const [webglError, setWebglError] = useState(false);
   const [cameraView, setCameraView] = useState('front'); // 'front' | 'back'
+  const [timeMood, setTimeMood] = useState('auto'); // 'auto' | 'morning' | 'sunset'
 
   useEffect(() => {
     stateRef.current.lapKm = lapKm;
     stateRef.current.themePrimary = themePrimary;
-  }, [lapKm, themePrimary]);
+    stateRef.current.timeMood = timeMood;
+  }, [lapKm, themePrimary, timeMood]);
+
+  useEffect(() => {
+    if (signpostUpdaterRef.current) {
+      signpostUpdaterRef.current(nextMilestoneName || 'Santiago', formatNum(kmToNext, 1));
+    }
+  }, [nextMilestoneName, kmToNext]);
 
   useEffect(() => {
     if (!boostSignal) return;
@@ -984,19 +1272,75 @@ export default function PilgrimScene3D({
     mojon.position.set(2.55, 0, -4);
     scene.add(mojon);
 
-    // Km 0 Golden Plaque near Madrid start
-    const km0Plaque = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.95, 0.95, 0.05, 28),
-      makeToonMat('#F4B915', toonGrad)
-    );
-    km0Plaque.position.set(0, 0.03, 1.85);
+    // Dynamic Wooden Camino Signpost showing next town & remaining km!
+    const { group: signpost, updateSign, texture: signTex } = createDynamicSignpost(toonGrad);
+    signpost.position.set(-2.95, 0, -10);
+    scene.add(signpost);
+    signpostUpdaterRef.current = updateSign;
+    updateSign(nextMilestoneName || 'Cercedilla', formatNum(kmToNext, 1));
+
+    // Realistic Puerta del Sol Km 0 Plaque near Madrid start
+    const { group: km0Plaque, texture: km0Tex } = createKm0SolPlaque();
+    km0Plaque.position.set(0, 0.01, 2.25);
     scene.add(km0Plaque);
+
+    // Route-Specific Stylized Landmarks (Segovia Aqueduct, Castilian Windmill, O Cebreiro Palloza, Santiago Cathedral)
+    const aqueduct = createSmoothAqueduct(toonGrad);
+    aqueduct.position.set(-10.5, 0, -16);
+    aqueduct.rotation.y = 0.45;
+    aqueduct.visible = false;
+    scene.add(aqueduct);
+
+    const { group: windmill, sailsPivot: windmillSails } = createSmoothWindmill(toonGrad);
+    windmill.position.set(10.2, 0, -14);
+    windmill.rotation.y = -0.5;
+    windmill.visible = false;
+    scene.add(windmill);
+
+    const palloza = createSmoothPalloza(toonGrad);
+    palloza.position.set(-8.8, 0, -11);
+    palloza.rotation.y = 0.6;
+    palloza.visible = false;
+    scene.add(palloza);
 
     // Smooth Stylized Cathedral of Santiago rising in background when approaching Km 535 → 680
     const cathedral = createSmoothCathedral(toonGrad);
     cathedral.position.set(0, 0, -34);
     cathedral.visible = false;
     scene.add(cathedral);
+
+    // Living Atmosphere: Animated Sky Birds & Trailside Butterflies!
+    const birdMat = makeToonMat('#FFFFFF', toonGrad);
+    const birds = [];
+    for (let i = 0; i < 5; i++) {
+      const bg = new THREE.Group();
+      const wingL = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.32, 6, 8), birdMat);
+      wingL.rotation.z = 1.25;
+      wingL.position.set(-0.18, 0.05, 0);
+      const wingR = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.32, 6, 8), birdMat);
+      wingR.rotation.z = -1.25;
+      wingR.position.set(0.18, 0.05, 0);
+      bg.add(wingL, wingR);
+      bg.position.set(-18 + i * 7.5, 7.2 + (i % 3) * 1.4, -18 - i * 3.5);
+      scene.add(bg);
+      birds.push({ group: bg, wingL, wingR, phase: i * 1.3, speed: 1.6 + (i % 3) * 0.35 });
+    }
+
+    const butterflyPalette = ['#FDE047', '#F472B6', '#38BDF8', '#FB923C'];
+    const butterflies = [];
+    for (let i = 0; i < 6; i++) {
+      const bf = new THREE.Group();
+      const bMat = makeToonMat(butterflyPalette[i % butterflyPalette.length], toonGrad, { side: THREE.DoubleSide });
+      const wL = new THREE.Mesh(new THREE.CircleGeometry(0.085, 10), bMat);
+      wL.position.x = -0.06;
+      const wR = new THREE.Mesh(new THREE.CircleGeometry(0.085, 10), bMat);
+      wR.position.x = 0.06;
+      bf.add(wL, wR);
+      const side = i % 2 === 0 ? -1 : 1;
+      bf.position.set(side * (2.6 + (i % 3) * 0.8), 0.75 + (i % 3) * 0.35, -3 + i * 1.4);
+      scene.add(bf);
+      butterflies.push({ group: bf, wL, wR, baseX: bf.position.x, baseY: bf.position.y, phase: i * 1.7 });
+    }
 
     // THE STAR COUPLE: Boy Pilgrim (left) + Girl Pilgrim (right) walking joyfully toward +Z!
     const boyPilgrim = createCartoonPilgrim({
@@ -1149,18 +1493,24 @@ export default function PilgrimScene3D({
         girlPilgrim.tunicMat.color.lerp(new THREE.Color(st.themePrimary), dt * 3.5);
       }
 
-      // Smoothly morph biome colors across the 680 km route
+      // Smoothly morph biome colors + time-of-day lighting (Morning vs Golden Sunset)
       const biomeId = getBiomeForKm(st.lapKm).id;
       const targetPal = BIOME_PALETTES[biomeId];
-      scene.background.lerp(targetPal.sky, dt * 2.2);
-      scene.fog.color.lerp(targetPal.fog, dt * 2.2);
+      const currentHour = new Date().getHours();
+      const isSunset =
+        st.timeMood === 'sunset' || (st.timeMood === 'auto' && currentHour >= 18 && currentHour <= 21);
+
+      scene.background.lerp(isSunset ? SUNSET_OVERRIDE.sky : targetPal.sky, dt * 2.2);
+      scene.fog.color.lerp(isSunset ? SUNSET_OVERRIDE.fog : targetPal.fog, dt * 2.2);
       groundMat.color.lerp(targetPal.ground, dt * 2.2);
       pathMat.color.lerp(targetPal.path, dt * 2.2);
       hillFarMat.color.lerp(targetPal.hillFar, dt * 2.2);
       hillNearMat.color.lerp(targetPal.hillNear, dt * 2.2);
       foliageMat1.color.lerp(targetPal.foliage1, dt * 2.2);
       foliageMat2.color.lerp(targetPal.foliage2, dt * 2.2);
-      sunLight.color.lerp(targetPal.sunColor, dt * 2.2);
+      sunLight.color.lerp(isSunset ? SUNSET_OVERRIDE.sunColor : targetPal.sunColor, dt * 2.2);
+      cloudMat.color.lerp(isSunset ? SUNSET_OVERRIDE.cloudColor : MORNING_CLOUD, dt * 2.2);
+      sunOrb.position.y += ((isSunset ? 9.5 : 19) - sunOrb.position.y) * dt * 2.0;
 
       // Gentle rounded hill scale by biome
       const hFactor = biomeId === 'castilla' ? 0.42 : biomeId === 'leon_montana' ? 1.38 : biomeId === 'madrid_sierra' ? 1.15 : 0.92;
@@ -1194,6 +1544,12 @@ export default function PilgrimScene3D({
       });
 
       km0Plaque.visible = st.lapKm < 22;
+      aqueduct.visible = st.lapKm >= 65 && st.lapKm < 145;
+      windmill.visible = st.lapKm >= 145 && st.lapKm < 378;
+      palloza.visible = st.lapKm >= 480 && st.lapKm < 575;
+      if (windmill.visible) {
+        windmillSails.rotation.z -= dt * 0.7;
+      }
 
       if (st.lapKm >= 535) {
         cathedral.visible = true;
@@ -1216,7 +1572,7 @@ export default function PilgrimScene3D({
 
       walkPhase += dt * walkFreq;
 
-      // Animate BOTH pilgrims with natural slight phase offset (+1.1 rad) so they feel alive!
+      // Animate BOTH pilgrims with natural slight phase offset (+1.15 rad) so they feel alive!
       animatePilgrim(boyPilgrim, walkPhase, dt, isBoosted, isCelebrating, false);
       animatePilgrim(girlPilgrim, walkPhase + 1.15, dt, isBoosted, isCelebrating, true);
 
@@ -1232,9 +1588,34 @@ export default function PilgrimScene3D({
       mojon.position.z -= dt * scrollSpeed;
       if (mojon.position.z < -30) mojon.position.z = 26;
 
+      signpost.position.z -= dt * scrollSpeed * 0.72;
+      if (signpost.position.z < -28) signpost.position.z = 24;
+
       clouds.forEach((c, idx) => {
         c.position.x += dt * (0.22 + (idx % 3) * 0.08);
         if (c.position.x > 30) c.position.x = -30;
+      });
+
+      // Animate sky birds & trailside butterflies
+      birds.forEach((b) => {
+        b.phase += dt * 7.5;
+        b.group.position.x += dt * b.speed;
+        b.group.position.y += Math.sin(b.phase * 0.35) * dt * 0.22;
+        if (b.group.position.x > 26) b.group.position.x = -26;
+        const flap = Math.sin(b.phase) * 0.45;
+        b.wingL.rotation.z = 1.25 + flap;
+        b.wingR.rotation.z = -1.25 - flap;
+      });
+
+      const showButterflies = biomeId === 'galicia_meta' || biomeId === 'madrid_sierra';
+      butterflies.forEach((bf) => {
+        bf.group.visible = showButterflies;
+        if (!showButterflies) return;
+        bf.phase += dt * 11;
+        bf.group.position.x = bf.baseX + Math.sin(bf.phase * 0.25) * 0.55;
+        bf.group.position.y = bf.baseY + Math.cos(bf.phase * 0.4) * 0.28;
+        bf.wL.rotation.y = Math.sin(bf.phase) * 0.85;
+        bf.wR.rotation.y = -Math.sin(bf.phase) * 0.85;
       });
 
       // Spawn & animate cute cartoon footstep dust puffs behind their feet
@@ -1292,6 +1673,9 @@ export default function PilgrimScene3D({
       if (rafId) cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       toonGrad.dispose();
+      signTex.dispose();
+      km0Tex.dispose();
+      signpostUpdaterRef.current = null;
       controls.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
@@ -1301,57 +1685,101 @@ export default function PilgrimScene3D({
   }, []);
 
   const biome = getBiomeForKm(lapKm);
+  const biomeColor = BIOME_BADGE_COLORS[biome.id] || '#1F5E43';
+
+  const cycleTimeMood = () => {
+    setTimeMood((prev) => (prev === 'auto' ? 'morning' : prev === 'morning' ? 'sunset' : 'auto'));
+  };
+
+  const moodMeta =
+    timeMood === 'sunset'
+      ? { label: 'Atardecer', Icon: Sunset }
+      : timeMood === 'morning'
+        ? { label: 'Mañana', Icon: Sun }
+        : { label: 'Luz auto', Icon: Clock };
 
   return (
-    <div className="relative w-full h-[400px] sm:h-[460px] lg:h-[500px] rounded-2xl overflow-hidden bg-sky-200 select-none">
+    <div
+      className={`relative w-full ${heightClass} rounded-2xl overflow-hidden bg-sky-200 select-none`}
+    >
       {/* Three.js Canvas Mount */}
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
-      {/* Top-Left Biome & Lap Overlay */}
-      <div className="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
-        <div
-          className="px-3.5 py-1.5 rounded-full text-white text-xs sm:text-sm font-extrabold shadow-md flex items-center gap-1.5 backdrop-blur-sm"
-          style={{ backgroundColor: `${biome.badgeColor}EB` }}
-        >
-          <Compass className="w-4 h-4 text-amber-300" />
-          <span>{biome.name}</span>
-          <span className="opacity-85 font-bold hidden sm:inline">({biome.rangeLabel})</span>
+      {/* Mobile-Safe Flex Top Bar (ZERO overlap at 390px, ZERO emojis!) */}
+      <div className="absolute inset-x-2.5 sm:inset-x-3 top-2.5 sm:top-3 flex items-start justify-between gap-2 pointer-events-none">
+        {/* Left: Biome & Lap */}
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0 max-w-[56%] sm:max-w-none">
+          <div
+            className="px-2.5 sm:px-3.5 py-1.5 rounded-full text-white text-[11px] sm:text-xs font-extrabold shadow-md flex items-center gap-1.5 backdrop-blur-sm min-w-0"
+            style={{ backgroundColor: `${biomeColor}EB` }}
+          >
+            <Compass className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+            <span className="truncate">{biome.name}</span>
+            <span className="opacity-85 font-bold hidden md:inline shrink-0">({biome.rangeLabel})</span>
+          </div>
+
+          <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 text-slate-800 text-xs font-extrabold shadow-md backdrop-blur-sm">
+            <span>Vuelta {currentLap}</span>
+            {completedLaps > 0 && (
+              <span className="inline-flex items-center gap-1 text-amber-700">
+                <Award className="w-3.5 h-3.5 text-amber-500" />
+                <span>
+                  {completedLaps} {completedLaps === 1 ? 'Camino' : 'Caminos'}
+                </span>
+              </span>
+            )}
+          </div>
         </div>
 
-        <div className="px-3 py-1.5 rounded-full bg-white/95 text-slate-800 text-xs sm:text-sm font-extrabold shadow-md backdrop-blur-sm">
-          Vuelta {currentLap}
-          {completedLaps > 0 && (
-            <span className="ml-1.5 text-amber-600">
-              · 🏆 {completedLaps} {completedLaps === 1 ? 'Camino' : 'Caminos'}
-            </span>
-          )}
-        </div>
-      </div>
+        {/* Right: Lighting Mood + Camera Angle + Recenter */}
+        <div className="flex items-center gap-1.5 pointer-events-auto shrink-0">
+          <button
+            type="button"
+            onClick={cycleTimeMood}
+            className="px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-slate-800 text-[11px] sm:text-xs font-extrabold shadow-md flex items-center gap-1 transition cursor-pointer"
+            title="Cambiar ambiente de luz: Automático, Mañana soleada o Atardecer dorado"
+          >
+            <moodMeta.Icon className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <span className="hidden md:inline">{moodMeta.label}</span>
+          </button>
 
-      {/* Top-Right Camera Controls */}
-      <div className="absolute top-3 right-3 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={handleToggleCameraSide}
-          className="px-3 py-1.5 rounded-xl bg-white/95 hover:bg-white text-slate-800 text-xs font-extrabold shadow-md transition cursor-pointer"
-          title="Girar cámara para ver a los peregrinos de frente o desde atrás"
-        >
-          {cameraView === 'front' ? '🎒 Ver mochilas y paisaje' : '😊 Ver de frente'}
-        </button>
-        <button
-          type="button"
-          onClick={handleRecenter}
-          className="px-3 py-1.5 rounded-xl bg-white/95 hover:bg-white text-slate-800 text-xs sm:text-sm font-extrabold shadow-md flex items-center gap-1.5 transition cursor-pointer"
-          title="Centrar cámara 3D"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Centrar</span>
-        </button>
+          <button
+            type="button"
+            onClick={handleToggleCameraSide}
+            className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/95 hover:bg-white text-slate-800 text-[11px] sm:text-xs font-extrabold shadow-md flex items-center gap-1.5 transition cursor-pointer"
+            title="Girar cámara para ver a los peregrinos de frente o por detrás"
+          >
+            {cameraView === 'front' ? (
+              <>
+                <Backpack className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <span className="hidden sm:inline">Ver mochilas</span>
+              </>
+            ) : (
+              <>
+                <Eye className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+                <span className="hidden sm:inline">Ver de frente</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRecenter}
+            className="p-1.5 sm:px-3 sm:py-1.5 rounded-xl bg-white/95 hover:bg-white text-slate-800 text-xs font-extrabold shadow-md flex items-center gap-1.5 transition cursor-pointer"
+            title="Centrar cámara 3D"
+            aria-label="Centrar cámara 3D"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span className="hidden lg:inline">Centrar</span>
+          </button>
+        </div>
       </div>
 
       {webglError && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-emerald-50 text-emerald-950 p-6 text-center">
-          <div className="text-5xl mb-2">🥾</div>
+          <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center mb-3">
+            <Footprints className="w-7 h-7" />
+          </div>
           <p className="font-display text-xl font-bold">Tu navegador no tiene WebGL 3D activo</p>
           <p className="text-sm font-semibold text-emerald-800 mt-1">
             Puedes usar la pestaña «Mapa» arriba para seguir vuestro avance por toda España.
@@ -1360,27 +1788,31 @@ export default function PilgrimScene3D({
       )}
 
       {/* Bottom Info Pill */}
-      <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-        <div className="px-3.5 py-1.5 rounded-xl bg-slate-900/65 text-white text-xs font-bold backdrop-blur-sm hidden sm:block">
-          Arrastra para rotar 360° a nuestros peregrinos · Acumulado histórico: {formatNum(totalKm, 1)} km
+      <div className="absolute bottom-2.5 sm:bottom-3 inset-x-2.5 sm:inset-x-3 flex items-center justify-between gap-2 pointer-events-none">
+        <div className="px-3 py-1.5 rounded-xl bg-slate-900/65 text-white text-[11px] sm:text-xs font-bold backdrop-blur-sm hidden sm:block">
+          Arrastra para rotar 360° · Acumulado histórico: {formatNum(totalKm, 1)} km
+        </div>
+        <div className="px-2.5 py-1 rounded-xl bg-slate-900/65 text-white text-[11px] font-bold backdrop-blur-sm sm:hidden">
+          Vuelta {currentLap} · {formatNum(totalKm, 1)} km
         </div>
         {lapKm >= 535 && (
-          <div className="px-3.5 py-1.5 rounded-xl bg-amber-400/95 text-slate-950 text-xs font-extrabold shadow-md flex items-center gap-1.5 ml-auto">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>¡Catedral de Santiago en el horizonte!</span>
+          <div className="px-3 py-1.5 rounded-xl bg-amber-400/95 text-slate-950 text-[11px] sm:text-xs font-extrabold shadow-md flex items-center gap-1.5 ml-auto">
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span>Catedral de Santiago en el horizonte</span>
           </div>
         )}
       </div>
 
-      {/* Floating Celebration Bubble when km added */}
+      {/* Floating Celebration Bubble when km added (zero emojis!) */}
       {floatingBadge && (
         <div
           key={floatingBadge.key}
-          className="animate-float-pop absolute left-1/2 top-1/4 z-20 pointer-events-none bg-slate-900/95 text-white px-4 py-2.5 rounded-2xl border-2 border-amber-400 shadow-2xl text-sm sm:text-base font-extrabold whitespace-nowrap"
+          className="animate-float-pop absolute left-1/2 top-1/4 z-20 pointer-events-none bg-slate-900/95 text-white px-4 py-2.5 rounded-2xl border-2 border-amber-400 shadow-2xl text-sm sm:text-base font-extrabold whitespace-nowrap flex items-center gap-2"
         >
-          ✨ +{formatNum(floatingBadge.km, 1)} km ·{' '}
-          <span className="text-amber-300">-{formatNum(floatingBadge.co2, 2)} kg CO₂</span>
-          {floatingBadge.who && <span className="ml-2 text-emerald-300">({floatingBadge.who})</span>}
+          <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+          <span>+{formatNum(floatingBadge.km, 1)} km</span>
+          <span className="text-amber-300">· -{formatNum(floatingBadge.co2, 2)} kg CO₂</span>
+          {floatingBadge.who && <span className="text-emerald-300">({floatingBadge.who})</span>}
         </div>
       )}
     </div>

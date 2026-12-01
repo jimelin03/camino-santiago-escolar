@@ -18,15 +18,11 @@ async function getTemplateImage() {
   if (cachedTemplateImg && cachedTemplateImg.complete && cachedTemplateImg.naturalWidth > 0) {
     return cachedTemplateImg;
   }
-  // Relative URL works both locally and under GitHub Pages subpaths (base: './')
   const img = await loadImage('./diploma-template.jpg');
   cachedTemplateImg = img;
   return img;
 }
 
-/**
- * Fits text smoothly into maxWidth by stepping down fontSize until it fits cleanly.
- */
 function drawFittedText(ctx, text, x, y, maxWidth, startSize, minSize, fontTemplate, fillStyle) {
   const clean = (text || '').trim();
   if (!clean) return;
@@ -48,8 +44,9 @@ function drawFittedText(ctx, text, x, y, maxWidth, startSize, minSize, fontTempl
 }
 
 /**
- * Renders the official Diploma de Reconocimiento onto the target HTMLCanvasElement
- * at full print resolution (2000 x 1414 px, A4 landscape aspect ratio).
+ * Renders the official Diploma de Reconocimiento onto a crisp 2000 x 1414 px canvas.
+ * - Cleanly hides the dashed "____________" when schoolName is filled so it looks factory-printed!
+ * - Supports optional achievement subtitle (class / km / CO2), optional school crest, & custom teacher name.
  */
 export async function renderDiplomaToCanvas(
   canvas,
@@ -58,18 +55,18 @@ export async function renderDiplomaToCanvas(
     studentName = '',
     teacherName = DEFAULT_TEACHER_NAME,
     studentSignature = '',
+    achievementLine = '',
     schoolLogoDataUrl = null,
     includeSchoolLogo = false,
   }
 ) {
   if (!canvas) return null;
 
-  // Ensure Playfair Display is ready if loaded by the browser
   if (document.fonts && document.fonts.ready) {
     try {
       await document.fonts.ready;
     } catch {
-      // Ignore font API fallback
+      // Fallback safely
     }
   }
 
@@ -85,19 +82,24 @@ export async function renderDiplomaToCanvas(
   ctx.drawImage(template, 0, 0, W, H);
 
   const inkDark = '#2B1D12';
-  const inkWarm = '#3A2718';
+  const inkWarm = '#4A3623';
 
-  // 1. School Name right above the dashed blank between "El colegio" (0.358) and "otorga" (0.543)
+  // 1. School Name: seamlessly cover the dashed line "____________" when schoolName is provided
   if (schoolName && schoolName.trim()) {
+    ctx.save();
+    ctx.fillStyle = '#F8F2E4';
+    ctx.fillRect(W * 0.361, H * 0.421, W * 0.178, H * 0.017);
+    ctx.restore();
+
     drawFittedText(
       ctx,
       schoolName.trim(),
       W * 0.4505,
-      H * 0.4225,
+      H * 0.4285,
       W * 0.176,
       36,
       19,
-      (s) => `600 ${s}px "Playfair Display", Georgia, serif`,
+      (s) => `700 ${s}px "Playfair Display", Georgia, serif`,
       inkDark
     );
   }
@@ -117,10 +119,24 @@ export async function renderDiplomaToCanvas(
     );
   }
 
-  // 3. Teacher Name (keep original PDF "Adrián Jiménez Maíllo" untouched unless changed!)
+  // 3. Optional discreet achievement line right below "el primer premio del Camino de Santiago Escolar"
+  if (achievementLine && achievementLine.trim()) {
+    drawFittedText(
+      ctx,
+      achievementLine.trim(),
+      W * 0.5,
+      H * 0.659,
+      W * 0.46,
+      25,
+      16,
+      (s) => `italic 600 ${s}px "Playfair Display", Georgia, serif`,
+      '#6B533B'
+    );
+  }
+
+  // 4. Teacher Name (preserve original PDF "Adrián Jiménez Maíllo" untouched unless edited)
   const trimmedTeacher = (teacherName || '').trim();
   if (trimmedTeacher !== DEFAULT_TEACHER_NAME) {
-    // Softly mask original printed teacher name with exact matching parchment tone
     ctx.save();
     ctx.fillStyle = '#F9F3E5';
     ctx.fillRect(W * 0.172, H * 0.773, W * 0.194, H * 0.036);
@@ -141,7 +157,7 @@ export async function renderDiplomaToCanvas(
     }
   }
 
-  // 4. Optional Student Signature / Class text above the bottom-right "Alumno" line (y = 0.761)
+  // 5. Optional Student Signature above bottom-right "Alumno" line
   if (studentSignature && studentSignature.trim()) {
     drawFittedText(
       ctx,
@@ -156,7 +172,7 @@ export async function renderDiplomaToCanvas(
     );
   }
 
-  // 5. Optional School Crest Badge neatly placed in the open upper-left parchment corner
+  // 6. Optional Custom School Crest Badge neatly placed in the upper-left parchment corner
   if (includeSchoolLogo && schoolLogoDataUrl) {
     try {
       const logoImg = await loadImage(schoolLogoDataUrl);
@@ -165,7 +181,6 @@ export async function renderDiplomaToCanvas(
       const cy = H * 0.168;
 
       ctx.save();
-      // Subtle parchment/gold seal frame
       ctx.beginPath();
       ctx.arc(cx, cy, badgeSize / 2 + 8, 0, Math.PI * 2);
       ctx.fillStyle = '#FFFDF7';
@@ -174,7 +189,6 @@ export async function renderDiplomaToCanvas(
       ctx.strokeStyle = '#C9953B';
       ctx.stroke();
 
-      // Clip inside circle and draw logo proportionally
       ctx.beginPath();
       ctx.arc(cx, cy, badgeSize / 2 - 2, 0, Math.PI * 2);
       ctx.clip();
@@ -188,25 +202,27 @@ export async function renderDiplomaToCanvas(
       ctx.drawImage(logoImg, cx - dw / 2, cy - dh / 2, dw, dh);
       ctx.restore();
     } catch {
-      // Ignore if custom logo cannot be decoded
+      // Ignore invalid logo data URL
     }
   }
 
   return canvas;
 }
 
-/**
- * Triggers an immediate PNG download of the rendered diploma canvas.
- */
+export function sanitizeFilenameSegment(raw, fallback = 'Estudiante') {
+  return (
+    (raw || fallback)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 40) || fallback
+  );
+}
+
 export function downloadCanvasAsDiplomaPng(canvas, studentName = 'Estudiante') {
   if (!canvas) return;
-  const safeName = (studentName || 'Estudiante')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-zA-Z0-9_-]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 40) || 'Estudiante';
-
+  const safeName = sanitizeFilenameSegment(studentName, 'Estudiante');
   const link = document.createElement('a');
   link.download = `Diploma_Camino_Santiago_${safeName}.png`;
   link.href = canvas.toDataURL('image/png', 1.0);

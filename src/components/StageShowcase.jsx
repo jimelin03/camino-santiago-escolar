@@ -3,6 +3,7 @@ import { Box, Map as MapIcon, Columns2, Play } from 'lucide-react';
 import PilgrimScene3D from './PilgrimScene3D';
 import CaminoMap from './CaminoMap';
 import { formatNum } from '../utils/format';
+import { MilestoneSvgIcon } from './CaminoIcons';
 
 export default function StageShowcase({
   viewMode,
@@ -14,19 +15,23 @@ export default function StageShowcase({
   lastAddedInfo,
   cinematicSignal,
   lastStepRange,
+  projectorMode = false,
   onTriggerMapTour,
   onSelectMilestone,
 }) {
   const show3D = viewMode === '3d' || viewMode === 'split';
   const showMap = viewMode === 'map' || viewMode === 'split';
+  const stageHeight = projectorMode
+    ? 'h-[52vh] min-h-[420px] max-h-[680px]'
+    : 'h-[370px] sm:h-[460px] lg:h-[500px]';
 
   return (
     <section className="bg-white rounded-3xl shadow-md border border-stone-200/80 overflow-hidden">
       {/* Stage Top Bar */}
-      <div className="px-4 sm:px-6 py-3.5 bg-gradient-to-r from-stone-50 via-white to-amber-50/60 border-b border-stone-200/70 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-4 sm:px-6 py-3 bg-gradient-to-r from-stone-50 via-white to-amber-50/60 border-b border-stone-200/70 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-amber-400 text-slate-950 text-base shadow-sm shrink-0">
-            {journey.currentMilestone.icon}
+          <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-amber-300/90 border border-amber-400 shadow-xs shrink-0">
+            <MilestoneSvgIcon milestoneId={journey.currentMilestone.id} size={22} />
           </span>
           <div className="min-w-0">
             <div className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
@@ -102,23 +107,26 @@ export default function StageShowcase({
       </div>
 
       {/* Main Visual Content */}
-      <div className="p-3 sm:p-4 bg-[#FAF8F2]">
+      <div className="p-2.5 sm:p-4 bg-[#FAF8F2]">
         <div
           className={`grid gap-4 ${
             viewMode === 'split' ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1'
           }`}
         >
-          {/* 3D Pilgrim Panel (kept mounted when active, cleanly toggled) */}
+          {/* 3D Pilgrim Couple Panel */}
           <div className={show3D ? 'block' : 'hidden'}>
             <PilgrimScene3D
               lapKm={journey.lapKm}
               totalKm={journey.totalKm}
               currentLap={journey.currentLap}
               completedLaps={journey.completedLaps}
+              nextMilestoneName={journey.nextMilestone?.shortName || 'Santiago'}
+              kmToNext={journey.kmToNext}
               themePrimary={themePrimary}
               boostSignal={boostSignal}
               celebrateSignal={celebrateSignal}
               lastAddedInfo={lastAddedInfo}
+              heightClass={stageHeight}
             />
           </div>
 
@@ -131,6 +139,7 @@ export default function StageShowcase({
               lastStepRange={lastStepRange}
               onSelectMilestone={onSelectMilestone}
               isVisible={showMap}
+              heightClass={stageHeight}
             />
           </div>
         </div>

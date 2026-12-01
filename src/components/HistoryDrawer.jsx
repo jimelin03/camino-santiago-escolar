@@ -8,10 +8,12 @@ import {
   Trash2,
   Search,
   ShieldCheck,
+  Footprints,
 } from 'lucide-react';
 import SlideDrawer from './SlideDrawer';
 import { TRANSPORTS } from '../data/avatars';
 import { formatNum, formatDateTime } from '../utils/format';
+import { TransportSvg, ScopeSvg } from './CaminoIcons';
 
 export default function HistoryDrawer({
   isOpen,
@@ -63,12 +65,12 @@ export default function HistoryDrawer({
       isOpen={isOpen}
       onClose={onClose}
       widthClass="max-w-2xl"
-      subtitle="Historial y copias de seguridad"
+      subtitle="Historial, copias de seguridad y nuevo curso"
       title={`Diario del Peregrino (${entries.length})`}
       icon={<BookOpen className="w-5 h-5" />}
     >
       <div className="space-y-5">
-        {/* Backup & Export Toolbar Card */}
+        {/* Backup, Export & New School Year Toolbar Card */}
         <div className="bg-white rounded-3xl p-4 sm:p-5 border border-stone-200 shadow-xs space-y-3">
           <div className="flex items-start gap-2.5">
             <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
@@ -77,7 +79,7 @@ export default function HistoryDrawer({
                 Copias de seguridad sin servidores externos
               </h4>
               <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                Todo se guarda en este navegador. Exporta un archivo JSON (incluye escudo del colegio, clases, alumnos y kilómetros) para moverlo a otro ordenador o guardar respaldo.
+                Todo se guarda en este navegador. Exporta un archivo JSON (incluye escudo, clases, alumnos y kilómetros) antes de empezar un nuevo curso o cambiar de ordenador.
               </p>
             </div>
           </div>
@@ -120,7 +122,7 @@ export default function HistoryDrawer({
               className="px-3 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-extrabold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
             >
               <RotateCcw className="w-4 h-4 shrink-0" />
-              <span>Reiniciar km</span>
+              <span>Empezar de cero</span>
             </button>
           </div>
         </div>
@@ -153,7 +155,9 @@ export default function HistoryDrawer({
 
           {filteredEntries.length === 0 ? (
             <div className="py-10 text-center text-slate-400">
-              <div className="text-4xl mb-2">🥾</div>
+              <div className="w-12 h-12 mx-auto rounded-2xl bg-stone-100 text-slate-500 flex items-center justify-center mb-2">
+                <Footprints className="w-6 h-6" />
+              </div>
               <p className="font-extrabold text-slate-600 text-sm">
                 {entries.length === 0
                   ? 'Todavía no hay registros en el diario.'
@@ -188,26 +192,28 @@ export default function HistoryDrawer({
                               ? names.join(', ')
                               : `${names.slice(0, 3).join(', ')} y ${names.length - 3} más`
                             : cls
-                              ? `${cls.icon} ${cls.name}`
+                              ? cls.name
                               : 'Aportación grupal'}
                         </span>
-                        <span className="px-2 py-0.5 rounded-lg bg-stone-100 text-slate-700 text-[11px] font-bold">
-                          {trObj.emoji} {trObj.shortLabel}
+                        <span className="px-2 py-0.5 rounded-lg bg-stone-100 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1">
+                          <TransportSvg id={trObj.id} size={13} />
+                          <span>{trObj.shortLabel}</span>
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${
+                          className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold inline-flex items-center gap-1 ${
                             entry.scope === 'cole'
                               ? 'bg-emerald-50 text-emerald-800'
                               : 'bg-amber-50 text-amber-800'
                           }`}
                         >
-                          {entry.scope === 'cole' ? '🏫 Al cole' : '🌳 Fuera'}
+                          <ScopeSvg id={entry.scope || 'cole'} size={11} />
+                          <span>{entry.scope === 'cole' ? 'Al cole' : 'Fuera'}</span>
                         </span>
                       </div>
 
                       <div className="text-[11px] font-semibold text-slate-500">
                         {formatDateTime(entry.date)}
-                        {cls && names.length > 0 ? ` · ${cls.icon} ${cls.name}` : ''}
+                        {cls && names.length > 0 ? ` · ${cls.name}` : ''}
                         {entry.note ? ` · «${entry.note}»` : ''}
                       </div>
                     </div>

@@ -9,10 +9,19 @@ import {
   IdCard,
   Search,
   X,
+  ClipboardCheck,
+  School,
+  Backpack,
+  Star,
+  Check,
+  Zap,
 } from 'lucide-react';
 import AvatarSvg from './AvatarSvg';
 import { formatNum } from '../utils/format';
-import { TRANSPORTS } from '../data/avatars';
+import { TRANSPORTS, SCOPES } from '../data/avatars';
+import { ClassBadgeIcon, TransportSvg, ScopeSvg } from './CaminoIcons';
+
+const ROLLCALL_KMS = [0.5, 1, 1.5, 2];
 
 export default function ClassroomDojo({
   classes,
@@ -22,13 +31,22 @@ export default function ClassroomDojo({
   cooperativeOnlyDisplay,
   recentlyPoppedIds,
   onOpenAwardForStudents,
+  onQuickRollCallSubmit,
   onOpenStudentProfile,
   onOpenManageRoster,
 }) {
   const [activeClassId, setActiveClassId] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [multiSelectMode, setMultiSelectMode] = useState(false);
+  const [rollCallMode, setRollCallMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
+
+  // Express Roll-Call morning defaults
+  const [rcKm, setRcKm] = useState(1);
+  const [rcTransport, setRcTransport] = useState('andando');
+  const [rcScope, setRcScope] = useState('cole');
+
+  const isSelecting = multiSelectMode || rollCallMode;
 
   const visibleStudents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -48,7 +66,7 @@ export default function ClassroomDojo({
   };
 
   const handleCardClick = (student) => {
-    if (multiSelectMode) {
+    if (isSelecting) {
       toggleSelectStudent(student.id);
     } else {
       onOpenAwardForStudents([student], student.classId);
@@ -56,9 +74,8 @@ export default function ClassroomDojo({
   };
 
   const handleSelectAllVisible = () => {
-    setMultiSelectMode(true);
-    const allIds = visibleStudents.map((s) => s.id);
-    setSelectedIds(allIds);
+    if (!rollCallMode) setMultiSelectMode(true);
+    setSelectedIds(visibleStudents.map((s) => s.id));
   };
 
   const handleAwardSelected = () => {
@@ -70,14 +87,34 @@ export default function ClassroomDojo({
     setMultiSelectMode(false);
   };
 
-  const getFavoriteTransportEmoji = (stats) => {
+  const handleSubmitRollCall = () => {
+    const chosen = students.filter((s) => selectedIds.includes(s.id));
+    if (chosen.length === 0 || !onQuickRollCallSubmit) return;
+    const totalKm = Math.round(rcKm * chosen.length * 100) / 100;
+    const clsId = activeClassId !== 'all' ? activeClassId : chosen[0]?.classId || null;
+    onQuickRollCallSubmit({
+      kmPerStudent: rcKm,
+      totalKmOverride: totalKm,
+      transport: rcTransport,
+      scope: rcScope,
+      studentIds: chosen.map((s) => s.id),
+      classId: clsId,
+      note: 'Pase de lista rápido',
+    });
+    setSelectedIds([]);
+    setRollCallMode(false);
+  };
+
+  const getFavoriteTransportId = (stats) => {
     if (!stats || stats.km <= 0) return null;
     const bt = stats.byTransport || {};
     let best = 'andando';
     if ((bt.bici || 0) > (bt[best] || 0)) best = 'bici';
     if ((bt.patin || 0) > (bt[best] || 0)) best = 'patin';
-    return TRANSPORTS.find((t) => t.id === best)?.emoji || '🚶';
+    return best;
   };
+
+  const rollCallTotalKm = Math.round(rcKm * selectedIds.length * 100) / 100;
 
   return (
     <section className="bg-white/95 rounded-3xl p-5 sm:p-6 shadow-sm border border-stone-200/80 space-y-5">
@@ -95,19 +132,42 @@ export default function ClassroomDojo({
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 font-semibold mt-0.5">
-            {multiSelectMode
-              ? 'Marca con un clic a los alumnos que participan hoy y pulsa «Sumar km a seleccionados».'
-              : 'Toca un avatar para sumar pasos, pulsa su icono 🪪 para abrir su Credencial o activa «Varios alumnos».'}
+            {rollCallMode
+              ? 'Pase de lista exprés activo: toca cada mano levantada y pulsa «Sumar pase de lista» al terminar.'
+              : multiSelectMode
+                ? 'Marca a los alumnos que participan hoy y pulsa «Sumar km a seleccionados».'
+                : 'Toca un alumno para sumar pasos, abre su Credencial con el icono de carnet o usa el Pase de lista rápido.'}
           </p>
         </div>
 
         {/* Action Toolbar */}
         <div className="flex flex-wrap items-center gap-2">
+          {/* Express Roll-Call Mode */}
           <button
             type="button"
             onClick={() => {
-              setMultiSelectMode((m) => !m);
-              if (multiSelectMode) setSelectedIds([]);
+              const next = !rollCallMode;
+              setRollCallMode(next);
+              setMultiSelectMode(false);
+              setSelectedIds([]);
+            }}
+            className={`px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm flex items-center gap-1.5 border-2 transition cursor-pointer ${
+              rollCallMode
+                ? 'bg-emerald-600 border-emerald-700 text-white shadow'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-900 hover:border-emerald-400'
+            }`}
+          >
+            <ClipboardCheck className="w-4 h-4" />
+            <span>{rollCallMode ? 'Pase de lista activo' : 'Pase de lista rápido'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const next = !multiSelectMode;
+              setMultiSelectMode(next);
+              setRollCallMode(false);
+              if (!next) setSelectedIds([]);
             }}
             className={`px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm flex items-center gap-1.5 border-2 transition cursor-pointer ${
               multiSelectMode
@@ -116,16 +176,16 @@ export default function ClassroomDojo({
             }`}
           >
             {multiSelectMode ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
-            <span>{multiSelectMode ? 'Modo varios activo' : 'Varios alumnos'}</span>
+            <span>Varios alumnos</span>
           </button>
 
           <button
             type="button"
             onClick={handleSelectAllVisible}
             disabled={visibleStudents.length === 0}
-            className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-extrabold text-xs sm:text-sm transition cursor-pointer disabled:opacity-40"
+            className="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-slate-700 font-extrabold text-xs sm:text-sm transition cursor-pointer disabled:opacity-40"
           >
-            Toda la clase ({visibleStudents.length})
+            Marcar clase ({visibleStudents.length})
           </button>
 
           <button
@@ -140,7 +200,104 @@ export default function ClassroomDojo({
         </div>
       </div>
 
-      {/* Class Tabs + Quick Search (essential for 25+ student classrooms) */}
+      {/* Express Roll-Call Morning Bar (1-click per student -> 1-click instant submit!) */}
+      {rollCallMode && (
+        <div className="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-400 space-y-3 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black">
+                <Zap className="w-3.5 h-3.5 text-amber-300" />
+                <span>Pase de lista exprés</span>
+              </span>
+
+              {/* Quick Transport Pills */}
+              <div className="inline-flex items-center bg-white p-1 rounded-xl border border-emerald-200 gap-1">
+                {TRANSPORTS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setRcTransport(t.id)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-extrabold flex items-center gap-1 transition cursor-pointer ${
+                      rcTransport === t.id
+                        ? 'bg-emerald-600 text-white'
+                        : 'text-slate-600 hover:bg-stone-100'
+                    }`}
+                  >
+                    <TransportSvg id={t.id} size={15} />
+                    <span>{t.shortLabel}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Quick Scope Pills */}
+              <div className="inline-flex items-center bg-white p-1 rounded-xl border border-emerald-200 gap-1">
+                {SCOPES.map((sc) => (
+                  <button
+                    key={sc.id}
+                    type="button"
+                    onClick={() => setRcScope(sc.id)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-extrabold flex items-center gap-1 transition cursor-pointer ${
+                      rcScope === sc.id
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-600 hover:bg-stone-100'
+                    }`}
+                  >
+                    <ScopeSvg id={sc.id} size={13} />
+                    <span>{sc.shortLabel}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Quick Per-Student Distance */}
+              <div className="inline-flex items-center bg-white p-1 rounded-xl border border-emerald-200 gap-1">
+                {ROLLCALL_KMS.map((km) => (
+                  <button
+                    key={km}
+                    type="button"
+                    onClick={() => setRcKm(km)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer ${
+                      rcKm === km
+                        ? 'bg-amber-400 text-slate-950'
+                        : 'text-slate-600 hover:bg-stone-100'
+                    }`}
+                  >
+                    {String(km).replace('.', ',')} km
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={selectedIds.length === 0}
+                onClick={handleSubmitRollCall}
+                className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs sm:text-sm shadow-md flex items-center gap-1.5 transition cursor-pointer disabled:opacity-40"
+              >
+                <Check className="w-4 h-4 text-amber-300" />
+                <span>
+                  {selectedIds.length === 0
+                    ? 'Toca los alumnos abajo'
+                    : `Sumar ${selectedIds.length} alumnos (+${formatNum(rollCallTotalKm, 1)} km)`}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedIds([]);
+                  setRollCallMode(false);
+                }}
+                className="p-2 rounded-xl bg-white border border-emerald-300 text-slate-600 hover:bg-emerald-100 cursor-pointer"
+                title="Cerrar pase de lista"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Class Tabs + Quick Search */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 custom-scroll flex-1 min-w-0">
           <button
@@ -156,7 +313,8 @@ export default function ClassroomDojo({
             }`}
             style={activeClassId === 'all' ? { backgroundColor: 'var(--school-primary)' } : undefined}
           >
-            <span>🏫 Todo el colegio</span>
+            <School className="w-4 h-4" />
+            <span>Todo el colegio</span>
             <span className="px-1.5 py-0.5 rounded-full bg-black/15 text-[11px]">
               {students.length}
             </span>
@@ -181,7 +339,7 @@ export default function ClassroomDojo({
                 }`}
                 style={isActive ? { backgroundColor: cls.color || 'var(--school-primary)' } : undefined}
               >
-                <span>{cls.icon || '🎒'}</span>
+                <ClassBadgeIcon icon={cls.icon} className="w-4 h-4" />
                 <span>{cls.name}</span>
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[11px] font-black ${
@@ -228,8 +386,8 @@ export default function ClassroomDojo({
         )}
       </div>
 
-      {/* Multi-Select Floating Action Banner */}
-      {multiSelectMode && (
+      {/* Multi-Select Floating Action Banner (standard custom multi-select) */}
+      {multiSelectMode && !rollCallMode && (
         <div className="p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-300 flex flex-wrap items-center justify-between gap-3 shadow-sm">
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 font-black flex items-center justify-center text-base">
@@ -275,14 +433,14 @@ export default function ClassroomDojo({
         </div>
       )}
 
-      {/* ClassDojo Student Profile Grid */}
+      {/* Pilgrim Kid Profile Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5">
         {visibleStudents.map((student) => {
           const stats = studentStats[student.id] || { km: 0, trips: 0 };
           const isSelected = selectedIds.includes(student.id);
           const isPopped = recentlyPoppedIds.includes(student.id);
           const cls = classMap.get(student.classId);
-          const favEmoji = getFavoriteTransportEmoji(stats);
+          const favTransportId = getFavoriteTransportId(stats);
 
           return (
             <div
@@ -298,20 +456,24 @@ export default function ClassroomDojo({
               }}
               className={`group relative rounded-3xl p-3.5 border-2 transition-all duration-200 flex flex-col items-center text-center cursor-pointer select-none ${
                 isSelected
-                  ? 'border-amber-400 bg-amber-50/75 shadow-md -translate-y-0.5 ring-2 ring-amber-300/60'
+                  ? rollCallMode
+                    ? 'border-emerald-500 bg-emerald-50/85 shadow-md -translate-y-0.5 ring-2 ring-emerald-300/60'
+                    : 'border-amber-400 bg-amber-50/75 shadow-md -translate-y-0.5 ring-2 ring-amber-300/60'
                   : 'border-stone-200/90 bg-[#FCFBF8] hover:bg-white hover:border-emerald-400 hover:shadow-md hover:-translate-y-0.5'
               } ${isPopped ? 'animate-avatar-pop' : ''}`}
             >
-              {/* Top-left: Credencial del Peregrino button OR Multi-select Check */}
-              {multiSelectMode ? (
+              {/* Top-left: Credencial button OR Check circle */}
+              {isSelecting ? (
                 <div
-                  className={`absolute top-2.5 left-2.5 w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-black transition ${
+                  className={`absolute top-2.5 left-2.5 w-6 h-6 rounded-full border-2 flex items-center justify-center transition ${
                     isSelected
-                      ? 'bg-amber-400 border-amber-600 text-slate-950'
+                      ? rollCallMode
+                        ? 'bg-emerald-600 border-emerald-700 text-white'
+                        : 'bg-amber-400 border-amber-600 text-slate-950'
                       : 'bg-white border-stone-300 text-transparent'
                   }`}
                 >
-                  ✓
+                  <Check className="w-3.5 h-3.5" />
                 </div>
               ) : (
                 <button
@@ -336,26 +498,35 @@ export default function ClassroomDojo({
                 }`}
               >
                 {cooperativeOnlyDisplay ? (
-                  <span>{stats.trips > 0 ? `⭐ ${stats.trips}` : '·'}</span>
+                  <span className="inline-flex items-center gap-0.5">
+                    {stats.trips > 0 ? (
+                      <>
+                        <Star className="w-3 h-3 fill-amber-300 text-amber-300" />
+                        <span>{stats.trips}</span>
+                      </>
+                    ) : (
+                      '·'
+                    )}
+                  </span>
                 ) : (
                   <span>{stats.km > 0 ? `${formatNum(stats.km, 1)} km` : '0 km'}</span>
                 )}
               </div>
 
-              {/* Cartoon Avatar */}
+              {/* Cartoon Pilgrim Kid Portrait */}
               <div className="mt-3 mb-2 relative">
                 <AvatarSvg
                   avatarId={student.avatarId}
-                  size={72}
+                  size={74}
                   showShellPin={stats.km >= 5}
                   className="drop-shadow-sm group-hover:scale-105 transition-transform"
                 />
-                {favEmoji && (
+                {favTransportId && (
                   <span
-                    className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white border border-stone-200 shadow text-xs flex items-center justify-center"
+                    className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white border border-stone-200 shadow flex items-center justify-center"
                     title="Transporte más usado"
                   >
-                    {favEmoji}
+                    <TransportSvg id={favTransportId} size={14} />
                   </span>
                 )}
               </div>
@@ -367,13 +538,14 @@ export default function ClassroomDojo({
 
               {/* Class Subtitle when viewing All School */}
               {activeClassId === 'all' && cls && (
-                <div className="mt-1 text-[11px] font-bold text-slate-500 truncate max-w-full">
-                  {cls.icon} {cls.name}
+                <div className="mt-1 text-[11px] font-bold text-slate-500 truncate max-w-full inline-flex items-center gap-1">
+                  <ClassBadgeIcon icon={cls.icon} className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{cls.name}</span>
                 </div>
               )}
 
               {/* Subtle Hover Hint */}
-              {!multiSelectMode && (
+              {!isSelecting && (
                 <div className="mt-1.5 text-[10px] font-extrabold text-emerald-700 opacity-0 group-hover:opacity-100 transition-opacity">
                   + Registrar km
                 </div>
@@ -390,8 +562,8 @@ export default function ClassroomDojo({
           }
           className="rounded-3xl p-3.5 border-2 border-dashed border-amber-300 bg-amber-50/40 hover:bg-amber-50 hover:border-amber-400 transition flex flex-col items-center justify-center text-center min-h-[158px] cursor-pointer group"
         >
-          <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl mb-2 group-hover:scale-110 transition-transform">
-            🎒
+          <div className="w-13 h-13 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+            <Backpack className="w-6 h-6" />
           </div>
           <span className="font-extrabold text-sm text-amber-950 leading-tight">
             Suma grupal rápida

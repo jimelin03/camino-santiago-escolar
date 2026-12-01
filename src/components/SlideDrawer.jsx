@@ -14,7 +14,7 @@ export default function SlideDrawer({ isOpen, title, subtitle, icon, onClose, wi
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-[1000] flex justify-end bg-slate-950/50 backdrop-blur-[2px]">
       {/* Backdrop click closes */}
       <div className="flex-1" onClick={onClose} aria-hidden="true" />
 

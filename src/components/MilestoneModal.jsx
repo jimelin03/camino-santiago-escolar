@@ -1,6 +1,7 @@
 import React from 'react';
-import { X, MapPin, Sparkles, Compass, Repeat } from 'lucide-react';
+import { X, MapPin, Sparkles, Compass, Repeat, BookOpen, Award } from 'lucide-react';
 import { BIOMES } from '../data/milestones';
+import { MilestoneSvgIcon } from './CaminoIcons';
 
 export default function MilestoneModal({
   milestone,
@@ -11,11 +12,11 @@ export default function MilestoneModal({
 }) {
   if (!milestone) return null;
 
-  const biome = BIOMES[milestone.biome];
+  const biome = BIOMES.find((b) => b.id === milestone.biomeId) || BIOMES[0];
   const isSantiago = milestone.id === 'santiago';
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-[1000] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border-2 border-amber-300 overflow-hidden my-auto">
         {/* Top Hero */}
         <div
@@ -30,6 +31,7 @@ export default function MilestoneModal({
             type="button"
             onClick={onClose}
             className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer"
+            aria-label="Cerrar ficha"
           >
             <X className="w-5 h-5" />
           </button>
@@ -45,7 +47,10 @@ export default function MilestoneModal({
             </div>
           )}
 
-          <div className="text-5xl mb-2">{milestone.icon}</div>
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-white/95 border-2 border-amber-300 shadow-lg flex items-center justify-center mb-3">
+            <MilestoneSvgIcon milestoneId={milestone.id} size={42} />
+          </div>
+
           <h3 className="font-display text-2xl sm:text-3xl font-bold leading-tight">
             {milestone.name}
           </h3>
@@ -59,15 +64,18 @@ export default function MilestoneModal({
 
         {/* Educational Content */}
         <div className="p-6 space-y-4">
-          <div className="text-center">
-            <span className="inline-block px-3 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200 text-xs font-extrabold">
-              {milestone.highlight}
-            </span>
-          </div>
+          {milestone.highlight && (
+            <div className="text-center">
+              <span className="inline-block px-3 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200 text-xs font-extrabold">
+                {milestone.highlight}
+              </span>
+            </div>
+          )}
 
           <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1">
-              📖 ¿Sabías que...? (Ficha educativa)
+            <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1 flex items-center gap-1.5">
+              <BookOpen className="w-3.5 h-3.5 text-amber-600" />
+              <span>¿Sabías que...? (Ficha educativa)</span>
             </p>
             <p className="text-sm sm:text-base font-semibold text-slate-800 leading-relaxed">
               {milestone.funFact}
@@ -86,7 +94,7 @@ export default function MilestoneModal({
               <Repeat className="w-6 h-6 text-amber-700 shrink-0 mt-0.5" />
               <div className="text-xs sm:text-sm font-bold text-amber-950">
                 ¡El Camino continúa! Ya lleváis <strong>{completedLapCount}</strong>{' '}
-                {completedLapCount === 1 ? 'vuelta completa' : 'vueltas completas'} y vuestro peregrino vuelve a salir desde la Puerta del Sol (Madrid) para la{' '}
+                {completedLapCount === 1 ? 'vuelta completa' : 'vueltas completas'} y vuestros peregrinos vuelven a salir desde la Puerta del Sol (Madrid) para la{' '}
                 <strong>Vuelta {completedLapCount + 1}</strong> sin perder ni un solo kilómetro.
               </div>
             </div>
@@ -106,9 +114,10 @@ export default function MilestoneModal({
                   onClose();
                   onOpenDiploma();
                 }}
-                className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm shadow cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm shadow flex items-center gap-1.5 cursor-pointer"
               >
-                🏆 Ver Compostela Escolar
+                <Award className="w-4 h-4" />
+                <span>Descargar Diplomas</span>
               </button>
             )}
             <button

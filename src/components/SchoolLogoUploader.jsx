@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { UploadCloud, RotateCcw, Image as ImageIcon, CheckCircle2, AlertCircle } from 'lucide-react';
 import { optimizeLogoFile } from '../utils/imageOptimizer';
+import { ScallopShellSvg } from './CaminoIcons';
 
 export default function SchoolLogoUploader({ logoDataUrl, onChangeLogo, compact = false }) {
   const fileInputRef = useRef(null);
@@ -61,7 +62,7 @@ export default function SchoolLogoUploader({ logoDataUrl, onChangeLogo, compact 
               />
             ) : (
               <div className="flex flex-col items-center justify-center text-amber-600">
-                <span className="text-3xl leading-none">🐚</span>
+                <ScallopShellSvg size={32} />
                 <span className="text-[9px] font-extrabold uppercase mt-0.5 text-amber-800">
                   Por defecto
                 </span>

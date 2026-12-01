@@ -10,12 +10,13 @@ import {
   Search,
   Sparkles,
   IdCard,
+  CheckCircle2,
 } from 'lucide-react';
 import SlideDrawer from './SlideDrawer';
 import AvatarSvg from './AvatarSvg';
 import { STUDENT_AVATARS } from '../data/avatars';
+import { CLASS_ICON_OPTIONS, ClassBadgeIcon, normalizeClassIconId } from './CaminoIcons';
 
-const CLASS_ICONS = ['🌿', '🚲', '⭐', '🦉', '🌞', '🎒', '🧭', '🐢', '🚀', '🎨'];
 const CLASS_COLORS = ['#2E6B4E', '#2563EB', '#D98A16', '#7C3AED', '#0F766E', '#E11D48'];
 
 export default function ManageRosterModal({
@@ -39,19 +40,16 @@ export default function ManageRosterModal({
   const [bulkText, setBulkText] = useState('');
   const [bulkFeedback, setBulkFeedback] = useState(null);
 
-  // List filter state
   const [listClassFilter, setListClassFilter] = useState('all');
   const [listSearch, setListSearch] = useState('');
 
-  // Create class state
   const [newClassName, setNewClassName] = useState('');
-  const [newClassIcon, setNewClassIcon] = useState('🌿');
+  const [newClassIcon, setNewClassIcon] = useState('leaf');
   const [newClassColor, setNewClassColor] = useState('#2E6B4E');
 
-  // Inline edit class state
   const [editingClassId, setEditingClassId] = useState(null);
   const [editClassName, setEditClassName] = useState('');
-  const [editClassIcon, setEditClassIcon] = useState('🌿');
+  const [editClassIcon, setEditClassIcon] = useState('leaf');
   const [editClassColor, setEditClassColor] = useState('#2E6B4E');
 
   useEffect(() => {
@@ -104,7 +102,7 @@ export default function ManageRosterModal({
       setBulkText('');
       setBulkFeedback({
         count: added,
-        className: targetCls ? `${targetCls.icon} ${targetCls.name}` : 'la clase',
+        className: targetCls ? targetCls.name : 'la clase',
       });
     }
   };
@@ -122,7 +120,7 @@ export default function ManageRosterModal({
   const startEditClass = (cls) => {
     setEditingClassId(cls.id);
     setEditClassName(cls.name);
-    setEditClassIcon(cls.icon || '🎒');
+    setEditClassIcon(normalizeClassIconId(cls.icon));
     setEditClassColor(cls.color || '#2E6B4E');
   };
 
@@ -197,20 +195,23 @@ export default function ManageRosterModal({
           </button>
         </div>
 
-        {/* TAB 1: BULK PASTE (25+ STUDENTS IN SECONDS) */}
+        {/* TAB 1: BULK PASTE */}
         {tab === 'bulk' && (
           <form onSubmit={handleAddBulk} className="bg-white rounded-3xl p-5 border border-stone-200 space-y-4 shadow-xs">
             <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
               <Sparkles className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
               <div className="text-xs font-semibold text-amber-950 leading-relaxed">
-                <strong>Alta rápida para clases enteras (ej. 25 alumnos):</strong> pega los nombres (o iniciales/apodos por privacidad) uno por línea o separados por comas. Cada alumno recibirá un avatar caricaturesco automáticamente.
+                <strong>Alta rápida para clases enteras (ej. 25 alumnos):</strong> pega los nombres (o iniciales/apodos por privacidad) uno por línea o separados por comas. Cada alumno recibirá un retrato de peregrino automáticamente.
               </div>
             </div>
 
             {bulkFeedback && (
               <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
-                <span className="text-xs sm:text-sm font-extrabold text-emerald-900">
-                  ✅ ¡{bulkFeedback.count} perfiles añadidos a {bulkFeedback.className}!
+                <span className="text-xs sm:text-sm font-extrabold text-emerald-900 inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>
+                    {bulkFeedback.count} perfiles añadidos a {bulkFeedback.className}
+                  </span>
                 </span>
                 <button
                   type="button"
@@ -236,7 +237,7 @@ export default function ManageRosterModal({
               >
                 {classes.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.icon} {c.name} ({students.filter((s) => s.classId === c.id).length} alumnos)
+                    {c.name} ({students.filter((s) => s.classId === c.id).length} alumnos)
                   </option>
                 ))}
               </select>
@@ -304,7 +305,7 @@ export default function ManageRosterModal({
                 >
                   {classes.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.icon} {c.name}
+                      {c.name}
                     </option>
                   ))}
                 </select>
@@ -313,7 +314,7 @@ export default function ManageRosterModal({
 
             <div>
               <label className="block text-xs font-extrabold text-slate-600 mb-2">
-                Elige su avatar caricaturesco
+                Elige su avatar de peregrino
               </label>
               <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
                 {STUDENT_AVATARS.map((av) => (
@@ -344,7 +345,7 @@ export default function ManageRosterModal({
           </form>
         )}
 
-        {/* TAB 3: CLASSES CRUD (CREATE, EDIT, DELETE) */}
+        {/* TAB 3: CLASSES CRUD (Vector Icon Picker — zero emojis!) */}
         {tab === 'classes' && (
           <div className="space-y-4">
             <form
@@ -373,16 +374,19 @@ export default function ManageRosterModal({
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <div className="flex items-center gap-1 flex-wrap">
-                  {CLASS_ICONS.map((ic) => (
+                  {CLASS_ICON_OPTIONS.map((ic) => (
                     <button
-                      key={ic}
+                      key={ic.id}
                       type="button"
-                      onClick={() => setNewClassIcon(ic)}
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center text-base cursor-pointer transition ${
-                        newClassIcon === ic ? 'bg-amber-200 ring-2 ring-amber-400 scale-105' : 'bg-stone-100 hover:bg-stone-200'
+                      onClick={() => setNewClassIcon(ic.id)}
+                      title={ic.label}
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer transition ${
+                        newClassIcon === ic.id
+                          ? 'bg-amber-300 text-slate-950 ring-2 ring-amber-500 scale-105'
+                          : 'bg-stone-100 text-slate-600 hover:bg-stone-200'
                       }`}
                     >
-                      {ic}
+                      <ClassBadgeIcon icon={ic.id} className="w-4 h-4" />
                     </button>
                   ))}
                 </div>
@@ -442,16 +446,19 @@ export default function ManageRosterModal({
 
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-1 flex-wrap">
-                          {CLASS_ICONS.map((ic) => (
+                          {CLASS_ICON_OPTIONS.map((ic) => (
                             <button
-                              key={ic}
+                              key={ic.id}
                               type="button"
-                              onClick={() => setEditClassIcon(ic)}
-                              className={`w-7 h-7 rounded-lg flex items-center justify-center text-sm cursor-pointer ${
-                                editClassIcon === ic ? 'bg-amber-300 ring-2 ring-amber-500' : 'bg-white'
+                              onClick={() => setEditClassIcon(ic.id)}
+                              title={ic.label}
+                              className={`w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer ${
+                                editClassIcon === ic.id
+                                  ? 'bg-amber-300 text-slate-950 ring-2 ring-amber-500'
+                                  : 'bg-white text-slate-600'
                               }`}
                             >
-                              {ic}
+                              <ClassBadgeIcon icon={ic.id} className="w-3.5 h-3.5" />
                             </button>
                           ))}
                         </div>
@@ -480,10 +487,10 @@ export default function ManageRosterModal({
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span
-                        className="w-10 h-10 rounded-xl text-white flex items-center justify-center text-lg shrink-0 shadow-xs"
+                        className="w-10 h-10 rounded-xl text-white flex items-center justify-center shrink-0 shadow-xs"
                         style={{ backgroundColor: cls.color }}
                       >
-                        {cls.icon}
+                        <ClassBadgeIcon icon={cls.icon} className="w-5 h-5" />
                       </span>
                       <div className="min-w-0">
                         <div className="font-extrabold text-sm text-slate-900 truncate">{cls.name}</div>
@@ -520,7 +527,7 @@ export default function ManageRosterModal({
           </div>
         )}
 
-        {/* TAB 4: ROSTER DIRECTORY (SEARCH / EDIT / DELETE) */}
+        {/* TAB 4: ROSTER DIRECTORY */}
         {tab === 'list' && (
           <div className="bg-white rounded-3xl p-4 sm:p-5 border border-stone-200 space-y-4 shadow-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -542,7 +549,7 @@ export default function ManageRosterModal({
                 <option value="all">Todas las clases ({students.length})</option>
                 {classes.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.icon} {c.name} ({students.filter((s) => s.classId === c.id).length})
+                    {c.name} ({students.filter((s) => s.classId === c.id).length})
                   </option>
                 ))}
               </select>
@@ -563,8 +570,9 @@ export default function ManageRosterModal({
                         <div className="min-w-0">
                           <div className="font-extrabold text-sm text-slate-900 truncate">{st.name}</div>
                           {cls && (
-                            <div className="text-[11px] font-bold text-slate-500">
-                              {cls.icon} {cls.name}
+                            <div className="text-[11px] font-bold text-slate-500 inline-flex items-center gap-1">
+                              <ClassBadgeIcon icon={cls.icon} className="w-3 h-3" />
+                              <span>{cls.name}</span>
                             </div>
                           )}
                         </div>
