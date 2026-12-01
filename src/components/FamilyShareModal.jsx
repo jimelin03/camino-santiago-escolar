@@ -35,7 +35,7 @@ export default function FamilyShareModal({ isOpen, school, derived, themePrimary
       qrCanvasRef.current,
       shareUrl,
       {
-        width: 240,
+        width: 196,
         margin: 2,
         errorCorrectionLevel: 'M',
         color: {
@@ -219,7 +219,7 @@ export default function FamilyShareModal({ isOpen, school, derived, themePrimary
 
   return (
     <div className="fixed inset-0 z-[1000] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-[#FAF7F0] rounded-3xl max-w-2xl w-full shadow-2xl border border-stone-200 overflow-hidden my-auto">
+      <div className="bg-[#FAF7F0] rounded-3xl max-w-3xl w-full shadow-2xl border border-stone-200 overflow-hidden my-auto">
         {/* Header */}
         <div
           className="px-6 py-4 text-white flex items-center justify-between gap-3"
@@ -261,11 +261,11 @@ export default function FamilyShareModal({ isOpen, school, derived, themePrimary
           {/* QR + Live Preview Columns */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center bg-white rounded-3xl p-5 border border-stone-200 shadow-2xs">
             <div className="sm:col-span-5 flex flex-col items-center justify-center">
-              <div className="p-3 rounded-2xl bg-white border-2 border-amber-300 shadow-sm">
-                <canvas ref={qrCanvasRef} className="w-[210px] h-[210px] block" />
+              <div className="p-2.5 rounded-2xl bg-white border-2 border-amber-300 shadow-sm inline-flex items-center justify-center">
+                <canvas ref={qrCanvasRef} className="w-[196px] h-[196px] max-w-full block" />
               </div>
-              <span className="mt-2 text-[11px] font-extrabold text-slate-500 flex items-center gap-1">
-                <Smartphone className="w-3.5 h-3.5 text-emerald-700" />
+              <span className="mt-2 text-[11px] font-extrabold text-slate-500 flex items-center gap-1 text-center">
+                <Smartphone className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                 <span>Escaneable desde cualquier móvil</span>
               </span>
             </div>
