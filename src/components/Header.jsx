@@ -11,6 +11,7 @@ import {
   Minimize2,
   Lock,
   LockOpen,
+  QrCode,
 } from 'lucide-react';
 import { ScallopShellSvg } from './CaminoIcons';
 
@@ -21,10 +22,12 @@ export default function Header({
   soundEnabled,
   projectorMode,
   teacherUnlocked,
+  isFamilyMode = false,
   onToggleSound,
   onToggleProjectorMode,
   onOpenTeacherLogin,
   onLockTeacherMode,
+  onOpenFamilyShare,
   onOpenQuickRegister,
   onOpenRosterDrawer,
   onOpenHistoryDrawer,
@@ -162,6 +165,16 @@ export default function Header({
 
                     <button
                       type="button"
+                      onClick={onOpenFamilyShare}
+                      className="p-2 sm:px-2.5 sm:py-2 rounded-xl bg-white/12 hover:bg-white/22 text-white font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer"
+                      title="Compartir enlace y código QR de Vista Familias (solo lectura)"
+                    >
+                      <QrCode className="w-4 h-4 text-sky-300" />
+                      <span className="hidden xl:inline">Familias QR</span>
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={onOpenSettingsDrawer}
                       className="p-2 sm:px-2.5 sm:py-2 rounded-xl bg-white/12 hover:bg-white/22 text-white font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer"
                       title="Configuración del colegio, escudo, contraseña y nuevo curso"
@@ -234,14 +247,16 @@ export default function Header({
                 )}
               </button>
 
-              <button
-                type="button"
-                onClick={onOpenTeacherLogin}
-                className="px-3.5 sm:px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm shadow-md flex items-center gap-1.5 transition cursor-pointer active:scale-95"
-              >
-                <Lock className="w-4 h-4 shrink-0" />
-                <span>Área Docente</span>
-              </button>
+              {!isFamilyMode && (
+                <button
+                  type="button"
+                  onClick={onOpenTeacherLogin}
+                  className="px-3.5 sm:px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm shadow-md flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+                >
+                  <Lock className="w-4 h-4 shrink-0" />
+                  <span>Área Docente</span>
+                </button>
+              )}
             </div>
           )}
         </div>

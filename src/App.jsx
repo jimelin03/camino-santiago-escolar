@@ -7,12 +7,15 @@ import {
   RotateCcw,
   Sparkles,
   School,
+  Users,
+  ArrowUpRight,
 } from 'lucide-react';
 import { useCaminoStore } from './hooks/useCaminoStore';
 import { getThemeById } from './data/avatars';
 import { playChime } from './utils/sound';
 import { formatNum } from './utils/format';
 import { exportBackupJson, exportEntriesCsv, parseImportedBackup } from './utils/export';
+import { parseFamilySnapshotFromUrl } from './utils/familyShare';
 
 import Header from './components/Header';
 import StageShowcase from './components/StageShowcase';
@@ -20,6 +23,7 @@ import StageProgressMap from './components/StageProgressMap';
 import TopHud from './components/TopHud';
 import TeacherCo2Panel from './components/TeacherCo2Panel';
 import TeacherAuthModal from './components/TeacherAuthModal';
+import FamilyShareModal from './components/FamilyShareModal';
 import ClassroomDojo from './components/ClassroomDojo';
 import MobilityBreakdown from './components/MobilityBreakdown';
 import ActivityTrendChart from './components/ActivityTrendChart';
@@ -53,10 +57,19 @@ export default function App() {
     deleteStudent,
   } = useCaminoStore();
 
+  // Read-only Family Snapshot Mode (?familia=...) — never alters visitor localStorage!
+  const [familySnapshot, setFamilySnapshot] = useState(() => parseFamilySnapshotFromUrl());
+  const isFamilyMode = Boolean(familySnapshot);
+
   // Teacher Privacy Gate (defaults to locked Student View on every reload!)
   const [teacherUnlocked, setTeacherUnlocked] = useState(false);
   const [teacherAuthOpen, setTeacherAuthOpen] = useState(false);
+  const [familyShareOpen, setFamilyShareOpen] = useState(false);
   const [revealCo2InPublic, setRevealCo2InPublic] = useState(false);
+
+  const displaySchool = isFamilyMode ? familySnapshot.school : state.school;
+  const displayDerived = isFamilyMode ? familySnapshot.derived : derived;
+  const activeTeacher = !isFamilyMode && teacherUnlocked;
 
   // View, Projector Mode & Slide-Over Drawer State
   const [viewMode, setViewMode] = useState('3d');
@@ -91,7 +104,7 @@ export default function App() {
   const [recentlyPoppedIds, setRecentlyPoppedIds] = useState([]);
   const [toasts, setToasts] = useState([]);
 
-  const activeTheme = getThemeById(state.school.themeId);
+  const activeTheme = getThemeById(displaySchool.themeId);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -147,6 +160,7 @@ export default function App() {
   const handleLockTeacherMode = useCallback(() => {
     setTeacherUnlocked(false);
     setRevealCo2InPublic(false);
+    setFamilyShareOpen(false);
     setSettingsOpen(false);
     setHistoryOpen(false);
     setDiplomaState({ open: false, studentId: null });
@@ -156,6 +170,16 @@ export default function App() {
     setResetModalOpen(false);
     showToast('Área Docente bloqueada. Vista Alumnado segura activada.');
   }, [showToast]);
+
+  const handleExitFamilyMode = useCallback(() => {
+    setFamilySnapshot(null);
+    try {
+      const cleanUrl = `${window.location.origin}${window.location.pathname}`;
+      window.history.replaceState({}, '', cleanUrl);
+    } catch {
+      // Ignore history fallback
+    }
+  }, []);
 
   const handleConfirmAward = useCallback(
     (payload) => {
@@ -272,27 +296,29 @@ export default function App() {
       setActiveMilestone({
         milestone: ms,
         isNew: false,
-        completedLapCount: derived.journey.completedLaps,
+        completedLapCount: displayDerived.journey.completedLaps,
       }),
-    [derived.journey.completedLaps]
+    [displayDerived.journey.completedLaps]
   );
 
   return (
     <div className="min-h-screen flex flex-col">
       <ConfettiCanvas triggerKey={confettiKey} />
 
-      {/* Top School Header (Student Safe View vs Unlocked Teacher Toolbar) */}
+      {/* Top School Header (Student Safe View vs Family Read-Only vs Unlocked Teacher Toolbar) */}
       <Header
-        school={state.school}
-        journey={derived.journey}
+        school={displaySchool}
+        journey={displayDerived.journey}
         entriesCount={state.entries.length}
         soundEnabled={state.soundEnabled}
         projectorMode={projectorMode}
-        teacherUnlocked={teacherUnlocked}
+        teacherUnlocked={activeTeacher}
+        isFamilyMode={isFamilyMode}
         onToggleSound={toggleSound}
         onToggleProjectorMode={handleToggleProjectorMode}
         onOpenTeacherLogin={() => setTeacherAuthOpen(true)}
         onLockTeacherMode={handleLockTeacherMode}
+        onOpenFamilyShare={() => setFamilyShareOpen(true)}
         onOpenQuickRegister={() => {
           playChime('pop', state.soundEnabled);
           setAwardTarget({
@@ -307,6 +333,30 @@ export default function App() {
         onOpenSettingsDrawer={() => setSettingsOpen(true)}
         onOpenDiploma={() => setDiplomaState({ open: true, studentId: null })}
       />
+
+      {/* Read-Only Family Mode Banner */}
+      {isFamilyMode && !projectorMode && (
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2.5">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-extrabold text-amber-950">
+            <div className="flex items-center gap-2">
+              <span className="w-7 h-7 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
+                <Users className="w-4 h-4" />
+              </span>
+              <span>
+                Vista Familias (solo lectura) · Progreso real de <strong>{displaySchool.name}</strong> actualizado el {familySnapshot.updatedLabel}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleExitFamilyMode}
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-amber-950 text-xs font-extrabold inline-flex items-center gap-1 transition cursor-pointer"
+            >
+              <span>Abrir mi propio colegio</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Whiteboard-First Main Content */}
       <main
@@ -323,11 +373,11 @@ export default function App() {
               setCinematicSignal((n) => n + 1);
             }
           }}
-          journey={derived.journey}
+          journey={displayDerived.journey}
           themePrimary={activeTheme.primary}
           boostSignal={boostSignal}
           celebrateSignal={celebrateSignal}
-          lastAddedInfo={teacherUnlocked ? lastAddedInfo : null}
+          lastAddedInfo={activeTeacher ? lastAddedInfo : null}
           cinematicSignal={cinematicSignal}
           lastStepRange={lastStepRange}
           projectorMode={projectorMode}
@@ -336,21 +386,21 @@ export default function App() {
         />
 
         {/* 2. VISUAL HORIZONTAL "MAPA DE ETAPAS" WITH ANIMATED WALKING PILGRIM */}
-        <StageProgressMap journey={derived.journey} onSelectMilestone={openMilestoneModal} />
+        <StageProgressMap journey={displayDerived.journey} onSelectMilestone={openMilestoneModal} />
 
         {/* 3. HUD: Distance + Math Challenge ("Consumo medio: X gramos") or Teacher CO2 + Next Milestone */}
         <TopHud
-          journey={derived.journey}
-          eco={derived.eco}
-          school={state.school}
-          teacherUnlocked={teacherUnlocked}
-          revealCo2InPublic={revealCo2InPublic}
+          journey={displayDerived.journey}
+          eco={displayDerived.eco}
+          school={displaySchool}
+          teacherUnlocked={activeTeacher}
+          revealCo2InPublic={!isFamilyMode && revealCo2InPublic}
           onSelectMilestone={openMilestoneModal}
-          onOpenTeacherLogin={() => setTeacherAuthOpen(true)}
+          onOpenTeacherLogin={isFamilyMode ? null : () => setTeacherAuthOpen(true)}
         />
 
-        {/* 4. EXCLUSIVE TEACHER AREA: CO2 Saved + Rule of Three & Conversion Factors + Private Student Profiles */}
-        {!projectorMode && teacherUnlocked && (
+        {/* 4. EXCLUSIVE TEACHER AREA: CO2 Saved + Proportionality & Conversion Factors + Private Student Profiles */}
+        {!projectorMode && activeTeacher && (
           <>
             <TeacherCo2Panel
               totalKm={derived.totalKm}
@@ -388,25 +438,25 @@ export default function App() {
           </>
         )}
 
-        {/* 5. Collective Analytics (14-day school evolution + transport; class details hidden from students!) */}
+        {/* 5. Collective Analytics (14-day school evolution + transport) */}
         {!projectorMode && (
           <>
             <ActivityTrendChart
-              dailySeries={derived.dailySeries}
-              streakDays={derived.streakDays}
-              last14DaysKm={derived.last14DaysKm}
-              activeDaysCount={derived.activeDaysCount}
+              dailySeries={displayDerived.dailySeries}
+              streakDays={displayDerived.streakDays}
+              last14DaysKm={displayDerived.last14DaysKm}
+              activeDaysCount={displayDerived.activeDaysCount}
             />
 
             <MobilityBreakdown
-              totalKm={derived.totalKm}
-              byTransport={derived.byTransport}
-              byScope={derived.byScope}
+              totalKm={displayDerived.totalKm}
+              byTransport={displayDerived.byTransport}
+              byScope={displayDerived.byScope}
               classes={state.classes}
-              classStats={derived.classStats}
-              cooperativeOnlyDisplay={state.school.cooperativeOnlyDisplay}
-              teacherUnlocked={teacherUnlocked}
-              onOpenTeacherLogin={() => setTeacherAuthOpen(true)}
+              classStats={displayDerived.classStats}
+              cooperativeOnlyDisplay={displaySchool.cooperativeOnlyDisplay}
+              teacherUnlocked={activeTeacher}
+              onOpenTeacherLogin={isFamilyMode ? null : () => setTeacherAuthOpen(true)}
             />
           </>
         )}
@@ -449,10 +499,10 @@ export default function App() {
         }}
       />
 
-      {/* First-time Welcome Wizard OR School Settings (only editable when unlocked or first setup) */}
+      {/* First-time Welcome Wizard OR School Settings (skipped during ?familia= read-only visit!) */}
       <SchoolSetupModal
-        isOpen={!state.onboarded || (teacherUnlocked && settingsOpen)}
-        isWelcome={!state.onboarded}
+        isOpen={!isFamilyMode && (!state.onboarded || (activeTeacher && settingsOpen))}
+        isWelcome={!isFamilyMode && !state.onboarded}
         school={state.school}
         onClose={() => setSettingsOpen(false)}
         onSave={(patch) => {
@@ -474,8 +524,15 @@ export default function App() {
       />
 
       {/* TEACHER-ONLY DRAWERS & MODALS */}
-      {teacherUnlocked && (
+      {activeTeacher && (
         <>
+          <FamilyShareModal
+            isOpen={familyShareOpen}
+            school={state.school}
+            derived={derived}
+            themePrimary={activeTheme.primary}
+            onClose={() => setFamilyShareOpen(false)}
+          />
           <ManageRosterModal
             isOpen={rosterModal.open}
             initialClassId={rosterModal.classId}
@@ -578,17 +635,17 @@ export default function App() {
         </>
       )}
 
-      {/* Educational Milestone Modal (safe & educational for students too; diploma button only shown if teacherUnlocked!) */}
+      {/* Educational Milestone Modal (safe & educational for students & families; diploma button only if activeTeacher!) */}
       <MilestoneModal
         milestone={activeMilestone.milestone}
         isNewUnlock={activeMilestone.isNew}
         completedLapCount={activeMilestone.completedLapCount}
         onClose={() => setActiveMilestone({ milestone: null, isNew: false, completedLapCount: 0 })}
-        onOpenDiploma={teacherUnlocked ? () => setDiplomaState({ open: true, studentId: null }) : null}
+        onOpenDiploma={activeTeacher ? () => setDiplomaState({ open: true, studentId: null }) : null}
       />
 
       {/* Dual Reset Modal (teacher only) */}
-      {teacherUnlocked && resetModalOpen && (
+      {activeTeacher && resetModalOpen && (
         <div className="fixed inset-0 z-[1000] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-stone-200 space-y-5 my-auto">
             <div className="flex items-start gap-3">
