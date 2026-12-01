@@ -1,0 +1,167 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fredoka", "Nunito", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Nunito", ui-sans-serif, system-ui, sans-serif;
+  --font-rounded: "Nunito", ui-rounded, system-ui, sans-serif;
+  --color-camino-yellow: #F4B915;
+  --color-camino-amber: #D98A16;
+  --color-camino-cream: #FAF7F0;
+  --color-camino-sand: #F0EADF;
+}
+
+:root {
+  --school-primary: #1F5E43;
+  --school-primary-dark: #15402E;
+  --school-primary-light: #2D7D5B;
+  --school-primary-soft: #E9F6EF;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #FAF7F0;
+  background-image:
+    radial-gradient(at 10% 0%, rgba(186, 230, 253, 0.35) 0px, transparent 42%),
+    radial-gradient(at 92% 4%, rgba(254, 240, 138, 0.28) 0px, transparent 38%),
+    radial-gradient(at 50% 100%, rgba(209, 250, 229, 0.32) 0px, transparent 45%);
+  background-attachment: fixed;
+  color: #18231D;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-rounded {
+  font-family: var(--font-rounded);
+}
+
+/* Custom animations */
+@keyframes floatUpPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.8);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -8px) scale(1.06);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -28px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -44px) scale(0.95);
+  }
+}
+
+.animate-float-pop {
+  animation: floatUpPop 2.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes avatarPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.13) rotate(-3deg); }
+  65% { transform: scale(0.96) rotate(2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.animate-avatar-pop {
+  animation: avatarPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0.5;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes pulseRing {
+  0% { transform: scale(0.85); opacity: 0.85; }
+  70% { transform: scale(1.75); opacity: 0; }
+  100% { transform: scale(1.75); opacity: 0; }
+}
+
+.pilgrim-pulse-ring {
+  animation: pulseRing 2s ease-out infinite;
+}
+
+/* Leaflet styling refinements */
+.leaflet-container {
+  font-family: var(--font-sans) !important;
+  background: #DCEEF8;
+  z-index: 1;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 1rem !important;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16) !important;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.leaflet-popup-content {
+  margin: 0 !important;
+}
+
+.custom-pilgrim-icon,
+.custom-milestone-icon {
+  background: transparent !important;
+  border: none !important;
+}
+
+/* Scrollbar polish */
+.custom-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background: #F1EFE8;
+  border-radius: 999px;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: #CBD5CE;
+  border-radius: 999px;
+}
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94A39A;
+}
+
+/* Printable Diploma (Compostela Escolar) */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #compostela-printable,
+  #compostela-printable * {
+    visibility: visible !important;
+  }
+  #compostela-printable {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 28px !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background: #FFFDF7 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
