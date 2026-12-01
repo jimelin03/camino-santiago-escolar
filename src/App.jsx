@@ -45,7 +45,7 @@ export default function App() {
   const [viewMode, setViewMode] = useState('3d'); // '3d' | 'map' | 'split'
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [diplomaOpen, setDiplomaOpen] = useState(false);
+  const [diplomaState, setDiplomaState] = useState({ open: false, studentId: null });
   const [resetModalOpen, setResetModalOpen] = useState(false);
 
   // ClassDojo & Registration Modals State
@@ -241,7 +241,7 @@ export default function App() {
         onOpenRosterDrawer={() => setRosterModal({ open: true, classId: state.classes[0]?.id || null })}
         onOpenHistoryDrawer={() => setHistoryOpen(true)}
         onOpenSettingsDrawer={() => setSettingsOpen(true)}
-        onOpenDiploma={() => setDiplomaOpen(true)}
+        onOpenDiploma={() => setDiplomaState({ open: true, studentId: null })}
       />
 
       {/* Whiteboard-First Main Content */}
@@ -440,6 +440,7 @@ export default function App() {
         onAward={(st) =>
           setAwardTarget({ open: true, students: [st], classId: st.classId, pickerMode: false })
         }
+        onOpenDiploma={(st) => setDiplomaState({ open: true, studentId: st.id })}
         onUpdateStudent={(id, patch) => {
           updateStudent(id, patch);
           showToast('Credencial actualizada.');
@@ -456,18 +457,17 @@ export default function App() {
         isNewUnlock={activeMilestone.isNew}
         completedLapCount={activeMilestone.completedLapCount}
         onClose={() => setActiveMilestone({ milestone: null, isNew: false, completedLapCount: 0 })}
-        onOpenDiploma={() => setDiplomaOpen(true)}
+        onOpenDiploma={() => setDiplomaState({ open: true, studentId: null })}
       />
 
-      {/* 7. Printable Compostela Diploma Modal (includes Custom School Logo) */}
+      {/* 7. Official Downloadable Diploma de Reconocimiento Modal */}
       <CompostelaModal
-        isOpen={diplomaOpen}
+        isOpen={diplomaState.open}
         school={state.school}
-        journey={derived.journey}
-        eco={derived.eco}
         classes={state.classes}
-        studentsCount={state.students.length}
-        onClose={() => setDiplomaOpen(false)}
+        students={state.students}
+        initialStudentId={diplomaState.studentId}
+        onClose={() => setDiplomaState({ open: false, studentId: null })}
       />
 
       {/* 8. Safe Reset Confirmation Modal */}

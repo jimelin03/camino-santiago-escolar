@@ -138,28 +138,42 @@ body {
   background: #94A39A;
 }
 
-/* Printable Diploma (Compostela Escolar) */
+/* Printable Official Diploma (A4 Landscape full-bleed) */
 @media print {
+  @page {
+    size: A4 landscape;
+    margin: 0;
+  }
   body * {
     visibility: hidden !important;
   }
-  #compostela-printable,
-  #compostela-printable * {
+  #diploma-print-sheet,
+  #diploma-print-sheet * {
     visibility: visible !important;
   }
-  #compostela-printable {
+  #diploma-print-sheet {
     position: fixed !important;
     inset: 0 !important;
-    width: 100% !important;
-    max-width: none !important;
-    height: auto !important;
+    width: 100vw !important;
+    height: 100vh !important;
     margin: 0 !important;
-    padding: 28px !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #F8F2E4 !important;
     box-shadow: none !important;
+    border: none !important;
     border-radius: 0 !important;
-    background: #FFFDF7 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+  #diploma-print-sheet canvas,
+  #diploma-print-sheet img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    border-radius: 0 !important;
   }
   .no-print {
     display: none !important;

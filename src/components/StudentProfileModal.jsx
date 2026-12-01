@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Edit3, Trash2, Check, PlusCircle, Sparkles, Stamp } from 'lucide-react';
+import { X, Edit3, Trash2, Check, PlusCircle, Sparkles, Stamp, Award } from 'lucide-react';
 import AvatarSvg from './AvatarSvg';
 import { STUDENT_AVATARS, TRANSPORTS } from '../data/avatars';
 import { formatNum, formatDateTime, computeEcoMetrics } from '../utils/format';
@@ -49,6 +49,7 @@ export default function StudentProfileModal({
   co2Factor,
   onClose,
   onAward,
+  onOpenDiploma,
   onUpdateStudent,
   onDeleteStudent,
 }) {
@@ -345,18 +346,34 @@ export default function StudentProfileModal({
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onAward(student);
-                }}
-                className="w-full py-3.5 rounded-2xl text-white font-black text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer transition hover:brightness-110"
-                style={{ backgroundColor: 'var(--school-primary)' }}
-              >
-                <PlusCircle className="w-4 h-4 text-amber-300" />
-                <span>Sumar nuevos kilómetros a {student.name}</span>
-              </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onAward(student);
+                  }}
+                  className="w-full py-3 rounded-2xl text-white font-black text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer transition hover:brightness-110"
+                  style={{ backgroundColor: 'var(--school-primary)' }}
+                >
+                  <PlusCircle className="w-4 h-4 text-amber-300" />
+                  <span>Sumar km a {student.name}</span>
+                </button>
+
+                {onOpenDiploma && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenDiploma(student);
+                    }}
+                    className="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer transition"
+                  >
+                    <Award className="w-4 h-4" />
+                    <span>Descargar diploma</span>
+                  </button>
+                )}
+              </div>
             </>
           )}
         </div>
