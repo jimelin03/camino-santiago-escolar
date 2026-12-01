@@ -152,7 +152,7 @@ export default function TopHud({
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-xs font-extrabold uppercase tracking-wider text-amber-700">
-                Reto matemático · Regla de tres y conversión
+                Reto matemático · Calcula el CO₂ ahorrado
               </p>
               <div className="mt-1.5 flex items-baseline gap-2 flex-wrap">
                 <span className="text-xs sm:text-sm font-extrabold text-slate-600">
@@ -169,7 +169,7 @@ export default function TopHud({
           </div>
 
           <div className="mt-3 p-3 rounded-2xl bg-[#FAF7F0] border border-stone-200/80 text-xs font-bold text-slate-700 leading-relaxed">
-            Si evitar <strong>1 km</strong> en coche ahorra <strong>{gramsPerKm} g de CO₂</strong>, ¿cuántos <strong>gramos</strong> y <strong>kilogramos</strong> de CO₂ ha salvado el colegio con <strong>{formatNum(journey.totalKm, 1)} km</strong>?
+            Con un consumo medio de <strong>{gramsPerKm} g de CO₂/km</strong>, <strong>calcula el CO₂</strong> (en gramos y en kilogramos) que ha evitado emitir el colegio con <strong>{formatNum(journey.totalKm, 1)} km</strong>.
           </div>
 
           <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between gap-2 text-[11px] font-extrabold">

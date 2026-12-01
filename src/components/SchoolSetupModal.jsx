@@ -158,7 +158,7 @@ export default function SchoolSetupModal({
             </span>
           </div>
           <p className="text-[11px] font-semibold text-slate-400 mt-1">
-            Recomendado: 120 g/km (visible para que los alumnos hagan reglas de tres).
+            Recomendado: 120 g/km (visible para que el alumnado calcule el CO₂ ahorrado).
           </p>
         </div>
         <div>

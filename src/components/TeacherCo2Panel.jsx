@@ -58,7 +58,7 @@ export default function TeacherCo2Panel({
                 <span>Exclusivo Docentes</span>
               </span>
               <h2 className="font-display text-lg sm:text-xl font-bold leading-tight">
-                CO₂ Salvado · Solucionario de Reglas de Tres y Factores de Conversión
+                CO₂ Salvado · Solucionario de Proporcionalidad y Factores de Conversión
               </h2>
             </div>
             <p className="text-xs text-emerald-100/85 font-semibold mt-0.5">
@@ -225,10 +225,10 @@ export default function TeacherCo2Panel({
             </div>
           </div>
 
-          {/* Method 1: Regla de Tres Simple Directa */}
+          {/* Method 1: Proporcionalidad directa */}
           <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2.5">
             <p className="text-xs font-black uppercase tracking-wider text-amber-900">
-              1. Por regla de tres simple directa
+              1. Por proporcionalidad directa
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm font-bold text-slate-800">
               <div className="bg-white rounded-xl p-3 border border-amber-200/80 space-y-1.5 font-mono">
