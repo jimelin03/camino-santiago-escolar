@@ -1,26 +1,20 @@
-# 🐚 El Camino de Santiago Escolar (Web 3D + Mapa + Perfiles de Aula)
+# El Camino de Santiago Escolar
 
-Aplicación web **100 % gratuita, estática y de libre acceso** para que cualquier colegio pueda llevar a cabo un reto cooperativo de movilidad activa y sostenible desde el **Kilómetro Cero (Puerta del Sol, Madrid)** hasta **Santiago de Compostela (680 km)** con **vueltas infinitas**.
+### Abrir la aplicación web publicada
+**[https://jimelin03.github.io/camino-santiago-escolar/](https://jimelin03.github.io/camino-santiago-escolar/)**
+
+Aplicación web **100 % gratuita, estática y de libre acceso** para realizar un proyecto anual cooperativo de movilidad activa y sostenible desde el **Kilómetro Cero (Puerta del Sol, Madrid)** hasta **Santiago de Compostela (680 km)** con **vueltas infinitas**.
 
 ## Características principales
-- **Ruta fija de 680 km (Camino de Madrid → Santiago)** con 13 hitos geográficos reales y fichas educativas desbloqueables.
-- **Sistema de vueltas infinitas:** al llegar a Santiago de Compostela se celebra la vuelta completada, se desbloquea la **Compostela Escolar imprimible** y el peregrino vuelve a salir desde Madrid (Vuelta 2, Vuelta 3…) conservando siempre la distancia total acumulada y el número de vueltas.
-- **Escena 3D interactiva (Three.js):** peregrino estilizado con mochila, concha de vieira, sombrero y bordón que reacciona al añadir kilómetros y atraviesa 4 paisajes dinámicos (Madrid/Guadarrama, Castilla, Montes de León y Bosques Gallegos + Catedral de Santiago).
-- **Mapa interactivo cinematográfico (Leaflet + CartoDB Voyager sin API key):** zoom aéreo desde toda España hasta la ubicación actual y encuadre hacia el próximo hito.
-- **Perfiles de alumnos estilo ClassDojo:** avatares ilustrados, gestión por clases, selección individual o múltiple ("Toda la clase"), pasaporte individual con insignias ecológicas y enfoque 100 % cooperativo.
-- **Sin servidor ni registros:** todo se guarda automáticamente en `localStorage`, con botones de **Exportar / Importar JSON** y **CSV**.
+- **Ruta real de 680 km (Camino de Madrid → Santiago)** con 13 hitos geográficos ilustrados, fichas educativas y vueltas infinitas.
+- **Escena 3D interactiva (Three.js):** pareja de peregrinos (niño y niña) caminando a lo largo de 4 paisajes dinámicos con monumentos del Camino (Puerta del Sol Km 0, Acueducto de Segovia, molino castellano, palloza gallega y Catedral de Santiago) y selector de iluminación.
+- **Mapa interactivo y Mapa de Etapas (Leaflet):** muñequito peregrino animado sobre la ruta real en España (IGN España, mapa estándar y vista satélite).
+- **Privacidad y Área Docente protegida (contraseña inicial `12345`):**
+  - La **Vista Alumnado** oculta datos individuales y presenta el reto matemático **«Calcula el CO₂ ahorrado»** con factor configurable (g/km).
+  - El **Área Docente** incluye panel de CO₂ salvado (con soluciones paso a paso por proporcionalidad directa y factores de conversión), gestión de clases, 16 avatares peregrinos, pase de lista rápido, modo pizarra, gráfica de los últimos 14 días y opción **Empezar de cero / Nuevo curso**.
+- **Diploma oficial descargable:** generación automática en PDF A4 horizontal (individual o de toda la clase en un único PDF), PNG en alta calidad e impresión directa en una sola hoja.
+- **Enlace y código QR «Vista Familias» (solo lectura):** comparte el avance colectivo del centro sin datos personales ni registros individuales, con cartel QR imprimible en PNG.
+- **Sin servidores ni costes:** guardado automático en el navegador con copia de seguridad / restauración en JSON y exportación CSV.
 
-## Ejecutar en local
-```bash
-npm install
-npm run dev
-```
-
-## Publicar gratis para todo el mundo (Web estática)
-1. Genera la versión lista para producción:
-   ```bash
-   npm run build
-   ```
-2. Sube la carpeta generada `dist/` a cualquiera de estos servicios gratuitos (sin tarjeta ni backend):
-   - **Netlify Drop:** arrastra la carpeta `dist/` en [app.netlify.com/drop](https://app.netlify.com/drop) y obtendrás un enlace público en 10 segundos.
-   - **Vercel / Cloudflare Pages / GitHub Pages:** conecta este repositorio y usa `npm run build` con directorio de salida `dist`.
+## Actualización automática
+Cada cambio subido a la rama `main` compila y publica automáticamente la nueva versión en **[https://jimelin03.github.io/camino-santiago-escolar/](https://jimelin03.github.io/camino-santiago-escolar/)** mediante GitHub Actions.
