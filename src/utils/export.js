@@ -1,4 +1,5 @@
 import { createInitialState } from '../data/defaults';
+import { exportJournalMediaMap, restoreJournalMediaMap } from './journalMedia';
 
 export function downloadFile(content, filename, mimeType) {
   const blob = new Blob([content], { type: mimeType });
@@ -12,12 +13,18 @@ export function downloadFile(content, filename, mimeType) {
   URL.revokeObjectURL(url);
 }
 
-export function exportBackupJson(state) {
+export async function exportBackupJson(state) {
   const safeName = (state.school?.name || 'colegio')
     .toLowerCase()
     .replace(/[^a-z0-9]+/gi, '_')
     .replace(/^_|_$/g, '');
-  const json = JSON.stringify(state, null, 2);
+  const photoIds = (state.journalPosts || []).map((p) => p.photoId).filter(Boolean);
+  const journalMedia = await exportJournalMediaMap(photoIds);
+  const payload = {
+    ...state,
+    journalMedia,
+  };
+  const json = JSON.stringify(payload, null, 2);
   downloadFile(json, `camino_santiago_${safeName || 'copia'}.json`, 'application/json');
 }
 
@@ -60,9 +67,9 @@ export function exportEntriesCsv(state) {
 }
 
 /**
- * Validates and normalizes either v2 JSON backups or legacy v1 HTML prototype JSON backups.
+ * Validates and normalizes either v2 JSON backups (with optional journalMedia) or legacy v1 HTML prototype JSON backups.
  */
-export function parseImportedBackup(rawText) {
+export async function parseImportedBackup(rawText) {
   const parsed = JSON.parse(rawText);
   if (!parsed || typeof parsed !== 'object') {
     throw new Error('Archivo JSON no válido');
@@ -72,14 +79,23 @@ export function parseImportedBackup(rawText) {
 
   // v2 format
   if (parsed.version === 2 && parsed.school && Array.isArray(parsed.entries)) {
+    if (parsed.journalMedia && typeof parsed.journalMedia === 'object') {
+      await restoreJournalMediaMap(parsed.journalMedia);
+    }
+    const { journalMedia: _ignored, ...rest } = parsed;
     return {
       ...base,
-      ...parsed,
+      ...rest,
       onboarded: true,
       school: { ...base.school, ...parsed.school },
       classes: Array.isArray(parsed.classes) && parsed.classes.length > 0 ? parsed.classes : base.classes,
       students: Array.isArray(parsed.students) ? parsed.students : base.students,
       entries: parsed.entries,
+      journalPosts: Array.isArray(parsed.journalPosts) ? parsed.journalPosts : [],
+      journalUserReactions:
+        parsed.journalUserReactions && typeof parsed.journalUserReactions === 'object'
+          ? parsed.journalUserReactions
+          : {},
     };
   }
 

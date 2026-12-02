@@ -517,6 +517,8 @@ export default function ClassroomDojo({
               <div className="mt-3 mb-2 relative">
                 <AvatarSvg
                   avatarId={student.avatarId}
+                  customConfig={student.customAvatarConfig}
+                  customPhotoUrl={student.customAvatarDataUrl}
                   size={74}
                   showShellPin={stats.km >= 5}
                   className="drop-shadow-sm group-hover:scale-105 transition-transform"

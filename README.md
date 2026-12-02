@@ -13,6 +13,7 @@ Aplicación web **100 % gratuita, estática y de libre acceso** para realizar un
   - La **Vista Alumnado** oculta datos individuales y presenta el reto matemático **«Calcula el CO₂ ahorrado»** con factor configurable (g/km).
   - El **Área Docente** incluye panel de CO₂ salvado (con soluciones paso a paso por proporcionalidad directa y factores de conversión), gestión de clases, 16 avatares peregrinos, pase de lista rápido, modo pizarra, gráfica de los últimos 14 días y opción **Empezar de cero / Nuevo curso**.
 - **Diploma oficial descargable:** generación automática en PDF A4 horizontal (individual o de toda la clase en un único PDF), PNG en alta calidad e impresión directa en una sola hoja.
+- **Diario del Camino y Personalizador de Peregrino:** muro y cuadrícula estilo Instagram con perfiles de alumnado gestionados exclusivamente desde el Área Docente (escritos y fotos optimizadas en IndexedDB, sellos cooperativos con tope de 1 toque por publicación) y taller creativo para que cada alumno diseñe su peregrino o suba su propio dibujo/foto.
 - **Enlace y código QR «Vista Familias» (solo lectura):** comparte el avance colectivo del centro sin datos personales ni registros individuales, con cartel QR imprimible en PNG.
 - **Sin servidores ni costes:** guardado automático en el navegador con copia de seguridad / restauración en JSON y exportación CSV.
 

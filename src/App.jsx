@@ -24,6 +24,10 @@ import TopHud from './components/TopHud';
 import TeacherCo2Panel from './components/TeacherCo2Panel';
 import TeacherAuthModal from './components/TeacherAuthModal';
 import FamilyShareModal from './components/FamilyShareModal';
+import CaminoJournalSection from './components/CaminoJournalSection';
+import JournalPostModal from './components/JournalPostModal';
+import JournalLightboxModal from './components/JournalLightboxModal';
+import PilgrimCustomizerModal from './components/PilgrimCustomizerModal';
 import ClassroomDojo from './components/ClassroomDojo';
 import MobilityBreakdown from './components/MobilityBreakdown';
 import ActivityTrendChart from './components/ActivityTrendChart';
@@ -55,6 +59,12 @@ export default function App() {
     addStudentsBulk,
     updateStudent,
     deleteStudent,
+    addJournalPost,
+    approveJournalPost,
+    togglePinJournalPost,
+    deleteJournalPost,
+    reactToJournalPost,
+    loadSampleJournalPosts,
   } = useCaminoStore();
 
   // Read-only Family Snapshot Mode (?familia=...) — never alters visitor localStorage!
@@ -78,6 +88,10 @@ export default function App() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [diplomaState, setDiplomaState] = useState({ open: false, studentId: null });
   const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [journalComposer, setJournalComposer] = useState({ open: false, studentId: null });
+  const [pilgrimCustomizer, setPilgrimCustomizer] = useState({ open: false, studentId: null });
+  const [selectedJournalProfile, setSelectedJournalProfile] = useState('all');
+  const [journalLightbox, setJournalLightbox] = useState({ postIds: [], index: -1 });
 
   // ClassDojo & Registration Modals State
   const [awardTarget, setAwardTarget] = useState({
@@ -167,6 +181,7 @@ export default function App() {
     setRosterModal({ open: false, classId: null });
     setProfileStudentId(null);
     setAwardTarget({ open: false, students: [], classId: null, pickerMode: false });
+    setJournalComposer({ open: false, studentId: null });
     setResetModalOpen(false);
     showToast('Área Docente bloqueada. Vista Alumnado segura activada.');
   }, [showToast]);
@@ -269,15 +284,19 @@ export default function App() {
     showToast('Diario exportado en formato CSV.');
   }, [state, showToast]);
 
-  const handleExportJson = useCallback(() => {
-    exportBackupJson(state);
-    showToast('Copia de seguridad JSON descargada (escudo, clases y perfiles incluidos).');
+  const handleExportJson = useCallback(async () => {
+    try {
+      await exportBackupJson(state);
+      showToast('Copia de seguridad JSON descargada (escudo, clases, perfiles y fotos del diario).');
+    } catch {
+      showToast('No se pudo generar la copia de seguridad JSON.', 'error');
+    }
   }, [state, showToast]);
 
   const handleImportJson = useCallback(
-    (rawText) => {
+    async (rawText) => {
       try {
-        const imported = parseImportedBackup(rawText);
+        const imported = await parseImportedBackup(rawText);
         replaceState(imported);
         showToast('Copia de seguridad importada correctamente.');
       } catch (err) {
@@ -286,6 +305,39 @@ export default function App() {
     },
     [replaceState, showToast]
   );
+
+  const handleJumpToJournal = useCallback(() => {
+    const el = document.getElementById('diario-camino');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
+  const approvedJournalCount = (state.journalPosts || []).filter((p) => p.approved !== false).length;
+  const studentLookup = new Map(state.students.map((s) => [s.id, s]));
+  const classLookup = new Map(state.classes.map((c) => [c.id, c]));
+  const lightboxPosts = journalLightbox.postIds
+    .map((id) => (state.journalPosts || []).find((p) => p.id === id))
+    .filter(Boolean)
+    .map((p) => {
+      const liveStu = p.studentId ? studentLookup.get(p.studentId) : null;
+      const liveCls = liveStu ? classLookup.get(liveStu.classId) : null;
+      const displayAuthor = liveStu ? liveStu.name : p.authorLabel || 'Peregrinos del cole';
+      const displayClass = liveCls ? liveCls.name : p.classNameLabel || '';
+      const displayAvatar = liveStu ? liveStu.avatarId : p.avatarId || 'minty';
+      const displayAvatarConfig = liveStu?.customAvatarConfig || null;
+      const displayAvatarPhoto = liveStu?.customAvatarDataUrl || null;
+      const profileKey = p.studentId ? `stu:${p.studentId}` : `grp:${displayAuthor.toLowerCase()}`;
+      return {
+        ...p,
+        displayAuthor,
+        displayClass,
+        displayAvatar,
+        displayAvatarConfig,
+        displayAvatarPhoto,
+        profileKey,
+      };
+    });
 
   const profileStudent = profileStudentId
     ? state.students.find((s) => s.id === profileStudentId) || null
@@ -310,12 +362,15 @@ export default function App() {
         school={displaySchool}
         journey={displayDerived.journey}
         entriesCount={state.entries.length}
+        journalCount={approvedJournalCount}
+        pendingJournalCount={0}
         soundEnabled={state.soundEnabled}
         projectorMode={projectorMode}
         teacherUnlocked={activeTeacher}
         isFamilyMode={isFamilyMode}
         onToggleSound={toggleSound}
         onToggleProjectorMode={handleToggleProjectorMode}
+        onJumpToJournal={handleJumpToJournal}
         onOpenTeacherLogin={() => setTeacherAuthOpen(true)}
         onLockTeacherMode={handleLockTeacherMode}
         onOpenFamilyShare={() => setFamilyShareOpen(true)}
@@ -438,7 +493,49 @@ export default function App() {
           </>
         )}
 
-        {/* 5. Collective Analytics (14-day school evolution + transport) */}
+        {/* 5. Instagram-Style Photo & Text "Diario del Camino" (Profiles read-only for students; teacher-only publishing!) */}
+        {!projectorMode && !isFamilyMode && (
+          <CaminoJournalSection
+            posts={state.journalPosts || []}
+            students={state.students}
+            classes={state.classes}
+            userReactions={state.journalUserReactions || {}}
+            selectedProfileKey={selectedJournalProfile}
+            onSelectProfile={setSelectedJournalProfile}
+            teacherUnlocked={activeTeacher}
+            onOpenComposer={(studentId = null) =>
+              setJournalComposer({ open: true, studentId })
+            }
+            onOpenCustomizer={(studentId = null) =>
+              setPilgrimCustomizer({ open: true, studentId })
+            }
+            onOpenLightbox={(orderedPosts, index) =>
+              setJournalLightbox({
+                postIds: orderedPosts.map((p) => p.id),
+                index,
+              })
+            }
+            onReact={(postId, key) => {
+              reactToJournalPost(postId, key);
+              playChime('pop', state.soundEnabled);
+            }}
+            onTogglePin={(postId) => {
+              togglePinJournalPost(postId);
+              showToast('Publicación destacada actualizada.');
+            }}
+            onDelete={(postId) => {
+              deleteJournalPost(postId);
+              showToast('Publicación eliminada del Diario.');
+            }}
+            onLoadSamplePosts={() => {
+              loadSampleJournalPosts();
+              playChime('pop', state.soundEnabled);
+              showToast('3 publicaciones de ejemplo cargadas en los perfiles del Diario.');
+            }}
+          />
+        )}
+
+        {/* 6. Collective Analytics (14-day school evolution + transport) */}
         {!projectorMode && (
           <>
             <ActivityTrendChart
@@ -487,6 +584,51 @@ export default function App() {
         ))}
       </div>
 
+      {/* INSTAGRAM-STYLE PHOTO JOURNAL LIGHTBOX & STUDENT PILGRIM CUSTOMIZER */}
+      {!isFamilyMode && (
+        <>
+          <JournalLightboxModal
+            posts={lightboxPosts}
+            activeIndex={journalLightbox.index}
+            userReactions={state.journalUserReactions || {}}
+            teacherUnlocked={activeTeacher}
+            onNavigate={(nextIdx) =>
+              setJournalLightbox((prev) => ({ ...prev, index: nextIdx }))
+            }
+            onSelectProfile={setSelectedJournalProfile}
+            onReact={(postId, key) => {
+              reactToJournalPost(postId, key);
+              playChime('pop', state.soundEnabled);
+            }}
+            onTogglePin={(postId) => {
+              togglePinJournalPost(postId);
+              showToast('Publicación destacada actualizada.');
+            }}
+            onDelete={(postId) => {
+              deleteJournalPost(postId);
+              showToast('Publicación eliminada del Diario.');
+            }}
+            onClose={() => setJournalLightbox({ postIds: [], index: -1 })}
+          />
+
+          <PilgrimCustomizerModal
+            isOpen={pilgrimCustomizer.open}
+            students={state.students}
+            classes={state.classes}
+            initialStudentId={pilgrimCustomizer.studentId}
+            onSaveAvatar={(studentId, avatarPatch) => {
+              updateStudent(studentId, avatarPatch);
+              const target = state.students.find((s) => s.id === studentId);
+              playChime('milestone', state.soundEnabled);
+              showToast(
+                `¡Peregrino de ${target?.name || 'alumno'} personalizado con éxito!`
+              );
+            }}
+            onClose={() => setPilgrimCustomizer({ open: false, studentId: null })}
+          />
+        </>
+      )}
+
       {/* TEACHER PASSWORD MODAL (Default PIN: 12345) */}
       <TeacherAuthModal
         isOpen={teacherAuthOpen}
@@ -526,6 +668,20 @@ export default function App() {
       {/* TEACHER-ONLY DRAWERS & MODALS */}
       {activeTeacher && (
         <>
+          <JournalPostModal
+            isOpen={journalComposer.open}
+            classes={state.classes}
+            students={state.students}
+            initialStudentId={journalComposer.studentId}
+            journey={derived.journey}
+            onSubmit={async (payload) => {
+              await addJournalPost(payload);
+              playChime('milestone', state.soundEnabled);
+              showToast(`Publicación añadida al perfil de ${payload.authorLabel}.`);
+            }}
+            onClose={() => setJournalComposer({ open: false, studentId: null })}
+          />
+
           <FamilyShareModal
             isOpen={familyShareOpen}
             school={state.school}
@@ -613,6 +769,8 @@ export default function App() {
               setAwardTarget({ open: true, students: [st], classId: st.classId, pickerMode: false })
             }
             onOpenDiploma={(st) => setDiplomaState({ open: true, studentId: st.id })}
+            onPublishJournal={(st) => setJournalComposer({ open: true, studentId: st.id })}
+            onCustomizePilgrim={(st) => setPilgrimCustomizer({ open: true, studentId: st.id })}
             onUpdateStudent={(id, patch) => {
               updateStudent(id, patch);
               showToast('Credencial actualizada.');

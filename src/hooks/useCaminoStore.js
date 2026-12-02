@@ -10,6 +10,12 @@ import {
 import { MILESTONES } from '../data/milestones';
 import { getJourneyStatus } from '../utils/geo';
 import { computeEcoMetrics } from '../utils/format';
+import {
+  saveJournalPhoto,
+  deleteJournalPhoto,
+  clearAllJournalPhotos,
+  createSampleJournalPosts,
+} from '../utils/journalMedia';
 
 function toLocalDayKey(dateInput) {
   const d = new Date(dateInput);
@@ -33,6 +39,11 @@ function loadPersistedState() {
         classes: Array.isArray(parsed.classes) && parsed.classes.length > 0 ? parsed.classes : base.classes,
         students: Array.isArray(parsed.students) ? parsed.students : base.students,
         entries: Array.isArray(parsed.entries) ? parsed.entries : [],
+        journalPosts: Array.isArray(parsed.journalPosts) ? parsed.journalPosts : [],
+        journalUserReactions:
+          parsed.journalUserReactions && typeof parsed.journalUserReactions === 'object'
+            ? parsed.journalUserReactions
+            : {},
         unlockedMilestoneIds: Array.isArray(parsed.unlockedMilestoneIds)
           ? parsed.unlockedMilestoneIds
           : ['madrid'],
@@ -222,6 +233,7 @@ export function useCaminoStore() {
           soundEnabled: prev.soundEnabled,
           school: { ...sampleBase.school, ...schoolPatch },
           entries: nextEntries,
+          journalPosts: createSampleJournalPosts(),
           unlockedMilestoneIds: unlocked,
         };
       }
@@ -339,9 +351,10 @@ export function useCaminoStore() {
 
   /**
    * Full brand-new school year / different school factory reset:
-   * clears school info, logo, classes, students, and entries, opening the welcome setup cleanly!
+   * clears school info, logo, classes, students, entries, and photo journal, opening the welcome setup cleanly!
    */
   const resetEverythingFresh = useCallback(() => {
+    clearAllJournalPhotos();
     setState(createBlankNewYearState());
   }, []);
 
@@ -442,6 +455,141 @@ export function useCaminoStore() {
     }));
   }, []);
 
+  // Instagram-style Photo & Text Journal CRUD (Teacher-only publishing into student/group profiles; photos in IndexedDB)
+  const addJournalPost = useCallback(
+    async ({
+      studentId = null,
+      authorLabel = '',
+      classNameLabel = '',
+      avatarId = 'minty',
+      category = 'recorrido',
+      caption = '',
+      photoDataUrl = null,
+      milestoneName = '',
+      kmAtPost = 0,
+      lapAtPost = 1,
+    }) => {
+      const id = `jpost_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      let photoId = null;
+      if (photoDataUrl) {
+        photoId = `photo_${id}`;
+        await saveJournalPhoto(photoId, photoDataUrl);
+      }
+
+      const cleanAuthor = authorLabel.trim() || 'Peregrinos del cole';
+      const cleanCaption = caption.trim();
+
+      setState((prev) => {
+        const newPost = {
+          id,
+          createdAt: new Date().toISOString(),
+          studentId: studentId || null,
+          authorLabel: cleanAuthor.slice(0, 48),
+          classNameLabel: (classNameLabel || '').trim().slice(0, 40),
+          avatarId: avatarId || pickAvatarForIndex(0),
+          category,
+          caption: cleanCaption.slice(0, 600),
+          milestoneName: milestoneName || derived.journey.currentMilestone.shortName,
+          kmAtPost: Math.round((Number(kmAtPost ?? derived.journey.lapKm) || 0) * 10) / 10,
+          lapAtPost: lapAtPost || derived.journey.currentLap,
+          photoId,
+          sampleArtKey: null,
+          approved: true,
+          pinned: false,
+          reactions: { camino: 0, eco: 0, inspira: 0 },
+        };
+        return {
+          ...prev,
+          journalPosts: [newPost, ...(prev.journalPosts || [])],
+        };
+      });
+
+      return { id };
+    },
+    [derived.journey.currentLap, derived.journey.currentMilestone.shortName, derived.journey.lapKm]
+  );
+
+  const approveJournalPost = useCallback((postId) => {
+    setState((prev) => ({
+      ...prev,
+      journalPosts: (prev.journalPosts || []).map((p) =>
+        p.id === postId ? { ...p, approved: true } : p
+      ),
+    }));
+  }, []);
+
+  const togglePinJournalPost = useCallback((postId) => {
+    setState((prev) => ({
+      ...prev,
+      journalPosts: (prev.journalPosts || []).map((p) =>
+        p.id === postId ? { ...p, pinned: !p.pinned } : p
+      ),
+    }));
+  }, []);
+
+  const deleteJournalPost = useCallback((postId) => {
+    setState((prev) => {
+      const target = (prev.journalPosts || []).find((p) => p.id === postId);
+      if (target?.photoId) {
+        deleteJournalPhoto(target.photoId);
+      }
+      const nextReactions = { ...(prev.journalUserReactions || {}) };
+      delete nextReactions[postId];
+      return {
+        ...prev,
+        journalPosts: (prev.journalPosts || []).filter((p) => p.id !== postId),
+        journalUserReactions: nextReactions,
+      };
+    });
+  }, []);
+
+  /**
+   * Instagram-style single-toggle reaction (click once -> +1 active, click again -> -1 inactive).
+   * Prevents repeated spam clicks on the same post.
+   */
+  const reactToJournalPost = useCallback((postId, reactionKey) => {
+    if (!['camino', 'eco', 'inspira'].includes(reactionKey)) return;
+    setState((prev) => {
+      const userMap = prev.journalUserReactions || {};
+      const postUserMap = userMap[postId] || {};
+      const wasActive = Boolean(postUserMap[reactionKey]);
+      const delta = wasActive ? -1 : 1;
+
+      return {
+        ...prev,
+        journalUserReactions: {
+          ...userMap,
+          [postId]: {
+            ...postUserMap,
+            [reactionKey]: !wasActive,
+          },
+        },
+        journalPosts: (prev.journalPosts || []).map((p) => {
+          if (p.id !== postId) return p;
+          const curr = p.reactions || { camino: 0, eco: 0, inspira: 0 };
+          return {
+            ...p,
+            reactions: {
+              ...curr,
+              [reactionKey]: Math.max(0, (Number(curr[reactionKey]) || 0) + delta),
+            },
+          };
+        }),
+      };
+    });
+  }, []);
+
+  const loadSampleJournalPosts = useCallback(() => {
+    setState((prev) => {
+      const existingIds = new Set((prev.journalPosts || []).map((p) => p.id));
+      const freshSamples = createSampleJournalPosts().filter((s) => !existingIds.has(s.id));
+      return {
+        ...prev,
+        journalPosts: [...freshSamples, ...(prev.journalPosts || [])],
+      };
+    });
+  }, []);
+
   return {
     state,
     derived,
@@ -460,5 +608,11 @@ export function useCaminoStore() {
     addStudentsBulk,
     updateStudent,
     deleteStudent,
+    addJournalPost,
+    approveJournalPost,
+    togglePinJournalPost,
+    deleteJournalPost,
+    reactToJournalPost,
+    loadSampleJournalPosts,
   };
 }

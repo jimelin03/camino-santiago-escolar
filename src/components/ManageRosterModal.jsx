@@ -566,7 +566,13 @@ export default function ManageRosterModal({
                   return (
                     <div key={st.id} className="py-2.5 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <AvatarSvg avatarId={st.avatarId} size={38} className="shrink-0" />
+                        <AvatarSvg
+                          avatarId={st.avatarId}
+                          customConfig={st.customAvatarConfig}
+                          customPhotoUrl={st.customAvatarDataUrl}
+                          size={38}
+                          className="shrink-0"
+                        />
                         <div className="min-w-0">
                           <div className="font-extrabold text-sm text-slate-900 truncate">{st.name}</div>
                           {cls && (

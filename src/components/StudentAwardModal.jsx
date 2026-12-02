@@ -141,6 +141,8 @@ export default function StudentAwardModal({
             {!isGroupAnonymous && effectiveSelected.length === 1 ? (
               <AvatarSvg
                 avatarId={effectiveSelected[0].avatarId}
+                customConfig={effectiveSelected[0].customAvatarConfig}
+                customPhotoUrl={effectiveSelected[0].customAvatarDataUrl}
                 size={50}
                 className="shrink-0 bg-white rounded-full p-0.5"
               />
@@ -150,6 +152,8 @@ export default function StudentAwardModal({
                   <AvatarSvg
                     key={s.id}
                     avatarId={s.avatarId}
+                    customConfig={s.customAvatarConfig}
+                    customPhotoUrl={s.customAvatarDataUrl}
                     size={40}
                     className="rounded-full ring-2 ring-white bg-white"
                   />
@@ -325,7 +329,13 @@ export default function StudentAwardModal({
                               : 'bg-white border-stone-200 text-slate-700 hover:border-emerald-400'
                           }`}
                         >
-                          <AvatarSvg avatarId={st.avatarId} size={26} className="shrink-0" />
+                          <AvatarSvg
+                            avatarId={st.avatarId}
+                            customConfig={st.customAvatarConfig}
+                            customPhotoUrl={st.customAvatarDataUrl}
+                            size={26}
+                            className="shrink-0"
+                          />
                           <span className="text-xs font-extrabold truncate flex-1">{st.name}</span>
                           <span
                             className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${

@@ -12,6 +12,7 @@ import {
   Lock,
   LockOpen,
   QrCode,
+  Camera,
 } from 'lucide-react';
 import { ScallopShellSvg } from './CaminoIcons';
 
@@ -19,12 +20,15 @@ export default function Header({
   school,
   journey,
   entriesCount,
+  journalCount = 0,
+  pendingJournalCount = 0,
   soundEnabled,
   projectorMode,
   teacherUnlocked,
   isFamilyMode = false,
   onToggleSound,
   onToggleProjectorMode,
+  onJumpToJournal,
   onOpenTeacherLogin,
   onLockTeacherMode,
   onOpenFamilyShare,
@@ -140,12 +144,31 @@ export default function Header({
 
                     <button
                       type="button"
+                      onClick={onJumpToJournal}
+                      className="p-2 sm:px-2.5 sm:py-2 rounded-xl bg-white/12 hover:bg-white/22 text-white font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer"
+                      title="Ir al Diario fotográfico del Camino"
+                    >
+                      <Camera className="w-4 h-4 text-amber-300" />
+                      <span className="hidden xl:inline">Diario</span>
+                      {pendingJournalCount > 0 ? (
+                        <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black">
+                          {pendingJournalCount}
+                        </span>
+                      ) : journalCount > 0 ? (
+                        <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-black">
+                          {journalCount}
+                        </span>
+                      ) : null}
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={onOpenHistoryDrawer}
                       className="p-2 sm:px-2.5 sm:py-2 rounded-xl bg-white/12 hover:bg-white/22 text-white font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer"
-                      title="Diario del Peregrino y copias de seguridad JSON/CSV"
+                      title="Registro de kilómetros y copias de seguridad JSON/CSV"
                     >
                       <BookOpen className="w-4 h-4 text-emerald-200" />
-                      <span className="hidden md:inline">Diario</span>
+                      <span className="hidden md:inline">Registro</span>
                       {entriesCount > 0 && (
                         <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-black">
                           {entriesCount}
@@ -215,6 +238,23 @@ export default function Header({
           ) : (
             /* Clean Student / Public View Controls (NO private data or editing tools exposed!) */
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 w-full sm:w-auto justify-end">
+              {!isFamilyMode && !projectorMode && (
+                <button
+                  type="button"
+                  onClick={onJumpToJournal}
+                  className="px-2.5 sm:px-3 py-2 rounded-xl bg-white/14 hover:bg-white/24 text-white font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer"
+                  title="Abrir Diario fotográfico del Camino"
+                >
+                  <Camera className="w-4 h-4 text-amber-300" />
+                  <span>Diario</span>
+                  {journalCount > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-black">
+                      {journalCount}
+                    </span>
+                  )}
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={onToggleProjectorMode}

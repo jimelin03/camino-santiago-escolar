@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Edit3, Trash2, Check, PlusCircle, Sparkles, Stamp, Award } from 'lucide-react';
+import { X, Edit3, Trash2, Check, PlusCircle, Sparkles, Stamp, Award, Camera, Palette } from 'lucide-react';
 import AvatarSvg from './AvatarSvg';
 import { STUDENT_AVATARS, TRANSPORTS } from '../data/avatars';
 import { formatNum, formatDateTime, computeEcoMetrics } from '../utils/format';
@@ -52,6 +52,8 @@ export default function StudentProfileModal({
   onClose,
   onAward,
   onOpenDiploma,
+  onPublishJournal,
+  onCustomizePilgrim,
   onUpdateStudent,
   onDeleteStudent,
 }) {
@@ -97,6 +99,8 @@ export default function StudentProfileModal({
           <div className="flex items-center gap-3.5 min-w-0">
             <AvatarSvg
               avatarId={editing ? avatarId : student.avatarId}
+              customConfig={editing ? null : student.customAvatarConfig}
+              customPhotoUrl={editing ? null : student.customAvatarDataUrl}
               size={68}
               showShellPin={safeStats.km >= 5}
               className="bg-white rounded-full p-0.5 shadow-md shrink-0 ring-2 ring-amber-300"
@@ -125,6 +129,19 @@ export default function StudentProfileModal({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {onCustomizePilgrim && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onCustomizePilgrim(student);
+                }}
+                className="p-2 rounded-xl bg-amber-400/90 hover:bg-amber-300 text-slate-950 transition cursor-pointer"
+                title="Personalizar peregrino o subir dibujo"
+              >
+                <Palette className="w-4 h-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setEditing((v) => !v)}
@@ -352,19 +369,33 @@ export default function StudentProfileModal({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <button
                   type="button"
                   onClick={() => {
                     onClose();
                     onAward(student);
                   }}
-                  className="w-full py-3 rounded-2xl text-white font-black text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer transition hover:brightness-110"
+                  className="w-full py-3 rounded-2xl text-white font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer transition hover:brightness-110"
                   style={{ backgroundColor: 'var(--school-primary)' }}
                 >
-                  <PlusCircle className="w-4 h-4 text-amber-300" />
-                  <span>Sumar km a {student.name}</span>
+                  <PlusCircle className="w-4 h-4 text-amber-300 shrink-0" />
+                  <span>Sumar km</span>
                 </button>
+
+                {onPublishJournal && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onPublishJournal(student);
+                    }}
+                    className="w-full py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer transition"
+                  >
+                    <Camera className="w-4 h-4 text-amber-300 shrink-0" />
+                    <span>Publicar en Diario</span>
+                  </button>
+                )}
 
                 {onOpenDiploma && (
                   <button
@@ -373,10 +404,10 @@ export default function StudentProfileModal({
                       onClose();
                       onOpenDiploma(student);
                     }}
-                    className="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer transition"
+                    className="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer transition"
                   >
-                    <Award className="w-4 h-4" />
-                    <span>Descargar diploma</span>
+                    <Award className="w-4 h-4 shrink-0" />
+                    <span>Diploma</span>
                   </button>
                 )}
               </div>

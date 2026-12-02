@@ -21,6 +21,7 @@ export function createInitialState() {
       teacherPin: '12345',
       targetDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
       cooperativeOnlyDisplay: false,
+      journalRequireApproval: false,
     },
     classes: [
       { id: 'cls_3a', name: '3.º Primaria A', color: '#2E6B4E', icon: 'leaf' },
@@ -44,6 +45,8 @@ export function createInitialState() {
       { id: 'stu_14', name: 'Nico', classId: 'cls_5a', avatarId: 'ocean' },
     ],
     entries: [],
+    journalPosts: [],
+    journalUserReactions: {},
     unlockedMilestoneIds: ['madrid'],
   };
 }
@@ -65,10 +68,13 @@ export function createBlankNewYearState() {
       teacherPin: '12345',
       targetDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
       cooperativeOnlyDisplay: false,
+      journalRequireApproval: false,
     },
     classes: [{ id: 'cls_nueva_1', name: 'Mi primera clase', color: '#2E6B4E', icon: 'leaf' }],
     students: [],
     entries: [],
+    journalPosts: [],
+    journalUserReactions: {},
     unlockedMilestoneIds: ['madrid'],
   };
 }
